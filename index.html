@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multi-Business Enquiry Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Single light theme on purpose, matching the client prototype (white, indigo, tinted status cards). Layout: left navigation + working area; enquiry thread opens in a side drawer beside the list */
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f1f3f9; --fg: #111827; --muted: #6b7280; --line: #e5e7eb;
+  --accent: #4f46e5; --accent-soft: #eef2ff; --accent-fg: #ffffff; --danger: #dc2626; --danger-soft: #fef2f2;
+  --s-new: #2563eb; --s-new-bg: #eff6ff; --s-con: #b45309; --s-con-bg: #fffbeb; --s-fu: #7c3aed; --s-fu-bg: #f5f3ff;
+  --s-won: #15803d; --s-won-bg: #f0fdf4; --s-lost: #dc2626; --s-lost-bg: #fef2f2;
+  --wa: #15803d; --wa-bg: #dcfce7; --em: #b91c1c; --em-bg: #fee2e2; --call: #b45309; --call-bg: #fef3c7; --pdf: #6d28d9; --pdf-bg: #ede9fe;
+  --note-bg: #fffbeb; --note-line: #fde68a; --shade: rgba(17, 24, 39, .4);
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100%; }
+.side { background: var(--surface); border-right: 1px solid var(--line); padding-block: 18px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: 12px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+.brand b { font-size: 15px; line-height: 1.25; }
+.brand span { font-size: 12px; color: var(--muted); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; color: var(--fg); text-decoration: none; white-space: nowrap; }
+.nav a:hover { background: var(--surface-2); }
+.nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.count { font-family: var(--f-mono); font-size: 11px; background: var(--surface-2); color: var(--muted); border-radius: 999px; padding: 0 7px; }
+.count.hot { background: var(--danger-soft); color: var(--danger); }
+.me { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.me b { font-size: 13px; }
+.main { min-width: 0; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 14px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.top h1 { font-size: 18px; margin: 0; }
+.top .sub { font-size: 12px; color: var(--muted); }
+.conn { display: flex; gap: 6px; flex-wrap: wrap; }
+.conn span { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; display: inline-flex; gap: 5px; align-items: center; color: var(--muted); }
+.conn span i { width: 7px; height: 7px; border-radius: 50%; background: var(--s-won); display: inline-block; }
+.content { padding-block: 20px 60px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; text-decoration: none; color: var(--fg); display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.btn.danger { color: var(--danger); }
+.btn.sm { padding: 3px 9px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=text], input[type=date], input[type=search], input[type=tel], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; }
+textarea { width: 100%; resize: vertical; min-height: 64px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.tab.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 1px; }
+.kpi.on { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.kpi[data-st="NEW"] { background: var(--s-new-bg); } .kpi[data-st="NEW"] b { color: var(--s-new); }
+.kpi[data-st="CONTACTED"] { background: var(--s-con-bg); } .kpi[data-st="CONTACTED"] b { color: var(--s-con); }
+.kpi[data-st="FOLLOW_UP"] { background: var(--s-fu-bg); } .kpi[data-st="FOLLOW_UP"] b { color: var(--s-fu); }
+.kpi[data-st="WON"] { background: var(--s-won-bg); } .kpi[data-st="WON"] b { color: var(--s-won); }
+.kpi[data-st="LOST"] { background: var(--s-lost-bg); } .kpi[data-st="LOST"] b { color: var(--s-lost); }
+.kpi small { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; font-weight: 600; }
+.kpi small { font-size: 12px; color: var(--muted); }
+.kpi b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bar input[type=search] { flex: 1 1 220px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; box-shadow: 0 1px 2px rgba(17,24,39,.04); }
+.card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.card-h h2, .card-h h3 { margin: 0; font-size: 14px; }
+.card-b { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tr[data-act] { cursor: pointer; }
+tr[data-act]:hover td, tr.sel td { background: var(--surface-2); }
+.who b { display: block; white-space: nowrap; }
+.who span { color: var(--muted); font-size: 12px; font-family: var(--f-mono); white-space: nowrap; }
+.sum { max-width: 300px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { display: inline-flex; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.st-NEW { background: var(--s-new-bg); color: var(--s-new); } .st-CONTACTED { background: var(--s-con-bg); color: var(--s-con); }
+.st-FOLLOW_UP { background: var(--s-fu-bg); color: var(--s-fu); } .st-WON { background: var(--s-won-bg); color: var(--s-won); } .st-LOST { background: var(--s-lost-bg); color: var(--s-lost); }
+.chip { display: inline-block; font-size: 11px; font-family: var(--f-mono); padding: 1px 7px; border-radius: 4px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.src-WHATSAPP { background: var(--wa-bg); color: var(--wa); } .src-EMAIL { background: var(--em-bg); color: var(--em); }
+.src-CALL, .src-WALKIN { background: var(--call-bg); color: var(--call); } .src-PDF { background: var(--pdf-bg); color: var(--pdf); }
+.chip.warn { background: var(--danger-soft); color: var(--danger); } .chip.ok { background: var(--s-won-bg); color: var(--s-won); }
+.muted { color: var(--muted); } .hint { font-size: 12px; color: var(--muted); } .hint.warn { color: var(--s-con); }
+.overdue { color: var(--danger); font-weight: 600; }
+.empty { padding: 26px; text-align: center; color: var(--muted); }
+.banner { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.drawer-bg { position: fixed; inset: 0; background: var(--shade); z-index: 15; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface); border-left: 1px solid var(--line); z-index: 16; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.drawer-h { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.drawer-h h2 { margin: 0; font-size: 17px; }
+.drawer-b { overflow-y: auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+.summary { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; }
+.summary small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.summary p { margin: 2px 0 0; font-weight: 500; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; min-width: 0; }
+.field > span { color: var(--muted); font-size: 12px; }
+.sec { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sec h3 { margin: 0; font-size: 13px; }
+.thread { display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 86%; padding: 8px 11px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px; }
+.msg.in { align-self: flex-start; background: var(--surface-2); }
+.msg.out { align-self: flex-end; background: var(--accent-soft); }
+.msg .meta, .note .meta { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.msg p, .note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note { background: var(--note-bg); border: 1px solid var(--note-line); border-radius: 8px; padding: 8px 11px; }
+.event { align-self: center; font-size: 12px; color: var(--muted); text-align: center; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > * { min-width: 0; }
+.li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.li:last-child { border-bottom: 0; }
+.li .grow { min-width: 0; flex: 1; }
+.brief { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); align-items: center; }
+.task:last-child { border-bottom: 0; }
+.task .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.phone { font-family: var(--f-mono); font-size: 13px; user-select: all; }
+.wa-preview { background: var(--wa-bg); border-radius: 10px; padding: 12px; font-size: 13px; white-space: pre-wrap; color: var(--fg); }
+.dup { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dup > div { background: var(--surface-2); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.dup small { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px 10px; font-size: 13px; margin: 6px 0 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.hbar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 36px; gap: 10px; align-items: center; font-size: 13px; }
+.hbar .track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.hbar .fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.yes { color: var(--s-won); font-weight: 600; } .no { color: var(--danger); font-weight: 600; }
+.overlay { position: fixed; inset: 0; background: var(--shade); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 20; }
+.modal { background: var(--surface); border-radius: 10px; width: min(620px, 100%); border: 1px solid var(--line); }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.pipe { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pipe div { display: grid; grid-template-columns: 22px 140px minmax(0, 1fr); gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.pipe div:last-child { border-bottom: 0; }
+.pipe .ic { font-weight: 700; color: var(--accent); } .pipe .ic.x { color: var(--s-con); }
+.login { min-height: 100%; display: flex; align-items: center; justify-content: center; padding-block: 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.login .modal { padding: 28px; display: flex; flex-direction: column; gap: 14px; width: min(440px, 100%); }
+.login h1 { margin: 0; font-size: 22px; }
+.acct { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+.acct:hover { border-color: var(--accent); }
+.acct span { display: flex; flex-direction: column; } .acct small { color: var(--muted); font-size: 12px; }
+.lock { background: var(--surface-2); border-radius: 8px; padding: 14px; color: var(--muted); }
+#toast { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 13px; z-index: 30; max-width: calc(100% - 32px); }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .brief { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; gap: 10px; border-right: 0; border-bottom: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .nav { flex-direction: row; overflow-x: auto; }
+  .me { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 0; }
+  .top, .content { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols2, .dup, .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .task { grid-template-columns: minmax(0, 1fr); } .task .acts { justify-content: flex-start; }
+  .pipe div { grid-template-columns: 22px minmax(0, 1fr); } .pipe div span:last-child { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+const H = 3600e3, D = 24 * H;
+const BUS = [
+  { id: 'b1', name: 'TVS Showroom', wa: '+91 98200 00001' },
+  { id: 'b2', name: 'Bajaj Showroom', wa: '+91 98200 00002' },
+  { id: 'b3', name: 'Service Centre', wa: '+91 98200 00003' },
+  { id: 'b4', name: 'Insurance Desk', wa: '+91 98200 00004' }
+];
+const USERS = [
+  { id: 'u0', name: 'Owner', email: 'owner@client-demo.in', role: 'OWNER', bus: ['b1', 'b2', 'b3', 'b4'] },
+  { id: 'u1', name: 'Rohit Verma', email: 'rohit@client-demo.in', role: 'STAFF', bus: ['b1'] },
+  { id: 'u2', name: 'Imran Shaikh', email: 'imran@client-demo.in', role: 'STAFF', bus: ['b2'] },
+  { id: 'u3', name: 'Arjun Desai', email: 'arjun@client-demo.in', role: 'STAFF', bus: ['b3'] },
+  { id: 'u4', name: 'Neha Kulkarni', email: 'neha@client-demo.in', role: 'STAFF', bus: ['b4'] }
+];
+const ROLE = { OWNER: 'Owner · Master Admin', STAFF: 'Staff (restricted)' };
+const ST = { NEW: 'New', CONTACTED: 'Contacted', FOLLOW_UP: 'Follow-up', WON: 'Won', LOST: 'Lost' };
+const SRC = { WHATSAPP: 'WhatsApp', EMAIL: 'Email', CALL: 'Call', WALKIN: 'Walk-in', PDF: 'Partner PDF', EXCEL: 'Excel' };
+const CATS = ['New vehicle', 'Service', 'Insurance', 'EMI / Finance', 'Spare parts', 'Complaint', 'General'];
+const CAT_WORDS = { 'New vehicle': ['new bike', 'scooty', 'scooter', 'jupiter', 'apache', 'pulsar', 'ntorq', 'platina', 'test ride', 'on-road', 'price', 'model'], 'Service': ['service', 'servicing', 'repair', 'oil change', 'noise'], 'Insurance': ['insurance', 'policy', 'renewal', 'claim'], 'EMI / Finance': ['emi', 'loan', 'finance', 'down payment'], 'Spare parts': ['spare', 'part', 'helmet', 'tyre', 'battery'], 'Complaint': ['complaint', 'not happy', 'problem', 'issue'] };
+const BU_WORDS = { b1: ['tvs', 'jupiter', 'apache', 'ntorq', 'raider'], b2: ['bajaj', 'pulsar', 'platina', 'chetak', 'dominar'], b3: ['service', 'servicing', 'repair'], b4: ['insurance', 'policy', 'claim'] };
+const OUTCOMES = ['Spoke, interested', 'Spoke, not interested', 'Call back later', 'Not reachable', 'Visited showroom'];
+const PERMS = [
+  ['See businesses', 'All', 'Own business'],
+  ['See queries', 'All', 'Assigned to them + unassigned in own business'],
+  ['Log call, add note, set follow-up', 'Yes', 'Yes'],
+  ['Change status, record a deal', 'Yes', 'Own queries'],
+  ['Reassign queries', 'Yes', 'No'],
+  ['Review duplicates', 'Yes', 'No'],
+  ['Import PDF / Excel', 'Yes', 'No'],
+  ['Export data', 'Yes', 'No'],
+  ['Archive queries', 'Yes', 'No'],
+  ['Reports', 'All', 'Own numbers'],
+  ['Users, permissions, categories', 'Yes', 'No'],
+  ['Connections, templates, backups', 'Yes', 'No']
+];
+const SAMPLE_PDFS = {
+  tvs: { name: 'TVS app · daily enquiry report (2 Dec).pdf', bu: 'b1', rows: [
+    ['Aditya Kulkarni', '9822011223', 'TVS Jupiter 125', 'New vehicle', 'Walk-in at dealer'],
+    ['Pooja Nair', '9819022334', 'TVS Ntorq 125', 'New vehicle', 'Online lead'],
+    ['Priya Sharma', '9811223344', 'TVS Apache RTR 160', 'New vehicle', 'Online lead'],
+    ['Manoj Yadav', '98190', 'TVS Raider', 'New vehicle', 'Online lead'],
+    ['Kiran Patil', '9867033445', 'TVS Jupiter', 'EMI / Finance', 'Finance enquiry']] },
+  bajaj: { name: 'Bajaj app · daily report (2 Dec).pdf', bu: 'b2', rows: [
+    ['Siddharth Jain', '9833044556', 'Bajaj Pulsar N160', 'New vehicle', 'Online lead'],
+    ['Farah Khan', '9920055667', 'Bajaj Chetak', 'New vehicle', 'Test ride request'],
+    ['Vikram Malhotra', '9876543210', 'Bajaj Pulsar NS200', 'New vehicle', 'Exchange offer']] }
+};
+const SAMPLE_CSV = `Name,Mobile,Business,Vehicle,Sale date,Notes
+Ganesh Pawar,9890011122,TVS Showroom,TVS Jupiter,2026-06-05,Paper register page 14
+Lata Joshi,9890022233,Bajaj Showroom,Bajaj Platina,2026-06-11,Paper register page 15
+Rakesh Gupta,,TVS Showroom,TVS Apache,2026-06-20,No number written`;
+
+/* ---------- seed ---------- */
+function seed() {
+  const now = Date.now(), ago = h => now - h * H;
+  const customers = [
+    ['c1', 'Priya Sharma', '+919811223344', 'priya.sharma@gmail.com'], ['c2', 'Vikram Malhotra', '+919876543210', ''],
+    ['c3', 'Aarav Mehta', '+919820011122', 'aarav.mehta@gmail.com'], ['c4', 'Karan Singhal', '+919811224455', ''],
+    ['c5', 'Sunita Kapoor', '+919866554433', ''], ['c6', 'Devika Rao', '+919822331100', ''],
+    ['c7', 'Meera Nambiar', '', 'meera.nambiar@gmail.com'], ['c8', 'Sunil Joshi', '+919877001122', ''],
+    ['c9', 'Ananya Roy', '+919830045678', ''], ['c10', 'Rohan Mehra', '+919811990011', ''],
+    ['c11', 'Simran Kaur', '+919711002288', ''], ['c12', 'Aarav Gupta', '+919988776655', ''],
+    ['c13', 'Farhan Qureshi', '+919899112233', ''], ['c14', 'Ishita Bose', '+919831122334', ''],
+    ['c15', 'Nikhil Batra', '+919810998877', ''], ['c16', 'Kavya Iyer', '+919845012345', ''],
+    ['c17', 'Ramesh Patil', '+919822556677', ''], ['c18', 'Unknown number', '+919900554433', '']
+  ].map(([id, name, phone, email]) => ({ id, name, phone, email }));
+  const s = { customers, enquiries: [], followUps: [], deals: [], review: [], seen: [], imports: [], log: [], seq: 300 };
+  const mk = o => {
+    const e = { id: o.id, customerId: o.c, businessId: o.b, status: o.st || 'NEW', source: o.src, category: o.cat, ownerId: o.own === undefined ? ownerFor(o.b) : o.own,
+      summary: o.sum, sourceRef: o.ref || null, createdAt: ago(o.ago), archived: false, timeline: [] };
+    if (o.src === 'PDF') e.timeline.push({ type: 'event', text: `Imported from ${o.pdf || 'TVS app daily report'}`, at: ago(o.ago) });
+    (o.msgs || []).forEach(m => e.timeline.push({ type: 'msg', dir: m[0], channel: o.src === 'EMAIL' ? 'EMAIL' : 'WHATSAPP', body: m[1], at: ago(m[2]), by: m[3] || null }));
+    (o.calls || []).forEach(c => e.timeline.push({ type: 'call', outcome: c[0], body: c[1], at: ago(c[2]), by: c[3] }));
+    (o.notes || []).forEach(n => e.timeline.push({ type: 'note', body: n[0], at: ago(n[1]), by: n[2] }));
+    e.timeline.sort((a, b) => a.at - b.at);
+    s.enquiries.push(e);
+    if (o.fu != null) s.followUps.push({ id: 'f' + o.id, enquiryId: e.id, dealId: null, customerId: o.c, businessId: o.b, due: now + o.fu * H, kind: 'CALLBACK', note: o.fuNote || 'Call back', done: false });
+  };
+  mk({ id: 'q1', c: 'c1', b: 'b1', src: 'WHATSAPP', st: 'CONTACTED', cat: 'New vehicle', sum: 'Wants TVS Jupiter 125, on-road price and EMI options', ago: 30, ref: 'wamid.a1',
+    msgs: [['in', 'Hi, what is the on-road price of Jupiter 125? Also EMI options?', 30], ['out', 'Hello Priya, on-road is ₹96,400. EMI from ₹2,999 a month. Can you visit for a test ride?', 29, 'u1'], ['in', 'Will come on Saturday.', 28]], fu: 3, fuNote: 'Confirm Saturday test ride' });
+  mk({ id: 'q2', c: 'c2', b: 'b2', src: 'WHATSAPP', st: 'FOLLOW_UP', cat: 'New vehicle', sum: 'Pulsar N160 exchange offer for old Platina', ago: 72, ref: 'wamid.a2',
+    msgs: [['in', 'Is there an exchange offer on Pulsar N160? I have a 2019 Platina.', 72], ['out', 'Yes sir, up to ₹8,000 extra on exchange. Please bring the RC for valuation.', 70, 'u2']], fu: -5, fuNote: 'Ask about valuation visit' });
+  mk({ id: 'q3', c: 'c3', b: 'b3', src: 'EMAIL', st: 'NEW', cat: 'Service', sum: 'Subject: Service booking · Apache first free service', ago: 4, ref: '<m3@mail.gmail.com>',
+    msgs: [['in', 'Subject: Service booking\n\nHello, my Apache is due for its first free service. Can I book for Thursday morning?', 4]] });
+  mk({ id: 'q4', c: 'c4', b: 'b1', src: 'PDF', st: 'NEW', cat: 'New vehicle', sum: 'TVS Raider · online lead from TVS app', ago: 26, fu: -2, fuNote: 'First call' });
+  mk({ id: 'q5', c: 'c5', b: 'b4', src: 'CALL', st: 'CONTACTED', cat: 'Insurance', sum: 'Two-wheeler insurance renewal, current policy expiring 15 Dec', ago: 50,
+    calls: [['Spoke, interested', 'Wants a renewal quote with zero-dep cover.', 50, 'u4']], fu: 20, fuNote: 'Send renewal quote' });
+  mk({ id: 'q6', c: 'c6', b: 'b2', src: 'WALKIN', st: 'NEW', cat: 'New vehicle', sum: 'Visited for Chetak electric test ride', ago: 2, notes: [['Took a test ride, asked for home charger details.', 2, 'u2']] });
+  mk({ id: 'q7', c: 'c7', b: null, src: 'EMAIL', st: 'NEW', cat: 'General', sum: 'Subject: Enquiry · general question, business not clear', ago: 8, ref: '<m7@mail.gmail.com>', own: null,
+    msgs: [['in', 'Subject: Enquiry\n\nHi, I would like some information. Please call me.', 8]] });
+  mk({ id: 'q8', c: 'c8', b: 'b1', src: 'CALL', st: 'WON', cat: 'New vehicle', sum: 'Bought TVS Jupiter on EMI', ago: 4000, calls: [['Visited showroom', 'Booked Jupiter, finance through bank.', 4000, 'u1']] });
+  mk({ id: 'q9', c: 'c9', b: 'b3', src: 'WHATSAPP', st: 'FOLLOW_UP', cat: 'Complaint', sum: 'Noise from engine after last service', ago: 120, ref: 'wamid.a9',
+    msgs: [['in', 'There is a noise from the engine after the last service. Not happy.', 120], ['out', 'Sorry about that. Please bring it in, we will check it free of cost.', 110, 'u3']], fu: 1, fuNote: 'Check if she is coming in' });
+  mk({ id: 'q10', c: 'c10', b: 'b2', src: 'PDF', st: 'LOST', cat: 'New vehicle', sum: 'Dominar 400 · bought elsewhere', ago: 300, pdf: 'Bajaj app daily report', calls: [['Spoke, not interested', 'Bought from another dealer.', 100, 'u2']] });
+  mk({ id: 'q11', c: 'c11', b: 'b1', src: 'CALL', st: 'NEW', cat: 'Spare parts', sum: 'Needs a helmet and side mirror for Ntorq', ago: 40, calls: [['Call back later', 'Was driving, call after 6 pm.', 40, 'u1']], fu: 0.5, fuNote: 'Call after 6 pm' });
+  mk({ id: 'q12', c: 'c12', b: 'b4', src: 'WHATSAPP', st: 'NEW', cat: 'EMI / Finance', sum: 'Asking about loan foreclosure charges', ago: 20, ref: 'wamid.a12', msgs: [['in', 'What are the charges if I close my bike loan early?', 20]] });
+  mk({ id: 'q13', c: 'c13', b: null, src: 'WHATSAPP', st: 'NEW', cat: 'General', sum: 'Asked for a call back, business not clear', ago: 3, ref: 'wamid.a13', own: null, msgs: [['in', 'Please call me back.', 3]] });
+  mk({ id: 'q14', c: 'c14', b: 'b3', src: 'CALL', st: 'FOLLOW_UP', cat: 'Service', sum: 'Pick-up and drop service for Jupiter', ago: 96, calls: [['Spoke, interested', 'Wants pick-up from Baner on Friday.', 96, 'u3']], fu: 48, fuNote: 'Confirm Friday pick-up' });
+  mk({ id: 'q15', c: 'c15', b: 'b1', src: 'WHATSAPP', st: 'NEW', cat: 'New vehicle', sum: 'Apache RTR 160 4V colours and waiting period', ago: 1, ref: 'wamid.a15', msgs: [['in', 'Which colours are available in Apache RTR 160 4V and what is the waiting period?', 1]] });
+  mk({ id: 'q16', c: 'c16', b: 'b2', src: 'WALKIN', st: 'WON', cat: 'New vehicle', sum: 'Bought Bajaj Platina 110', ago: 4300 });
+  mk({ id: 'q17', c: 'c17', b: 'b2', src: 'PDF', st: 'NEW', cat: 'New vehicle', sum: 'Pulsar 150 · online lead from Bajaj app', ago: 28, pdf: 'Bajaj app daily report' });
+  mk({ id: 'q18', c: 'c18', b: null, src: 'CALL', st: 'NEW', cat: 'General', sum: 'Missed call on the main number', ago: 0.5, own: null });
+
+  const deal = (id, c, b, kind, item, monthsAgo, extra) => {
+    const d = { id, customerId: c, businessId: b, kind, item, date: now - monthsAgo * 30.4 * D, ...extra };
+    s.deals.push(d); s.followUps.push(...dealReminders(d, true));
+  };
+  deal('d1', 'c8', 'b1', 'VEHICLE', 'TVS Jupiter · MH12 AB 4521', 5.95, { emiDay: new Date(now + 1 * D).getDate(), emi: '₹3,150' });
+  deal('d2', 'c16', 'b2', 'VEHICLE', 'Bajaj Platina 110 · MH14 CX 1180', 6.1, {});
+  deal('d3', 'c5', 'b4', 'POLICY', 'Two-wheeler policy · ICICI Lombard', 11.6, { expiry: now + 13 * D });
+  s.review = [
+    { id: 'r1', matchedCustomerId: 'c2', matchCriteria: 'MATCH_PHONE', createdAt: ago(10), payload: { name: 'Alok Malhotra', phone: '+919876543210', email: '', businessId: 'b4', source: 'WHATSAPP', summary: 'Wants insurance for a new Pulsar. Says the number is his father\'s.', body: 'Hi, I need insurance for my new Pulsar. Using my father\'s number.' } },
+    { id: 'r2', matchedCustomerId: 'c3', matchCriteria: 'MATCH_EMAIL', createdAt: ago(6), payload: { name: 'Aarav M.', phone: '', email: 'aarav.mehta@gmail.com', businessId: 'b1', source: 'EMAIL', summary: 'Subject: Ntorq price · asking for on-road price', body: 'Subject: Ntorq price\n\nPlease share on-road price of Ntorq 125 Race Edition.' } }
+  ];
+  s.imports = [{ id: 'i1', name: 'TVS app · daily enquiry report (1 Dec).pdf', kind: 'PDF', at: ago(26), created: 1, held: 0, skipped: 0, by: 'u0', ids: [], locked: true }];
+  return s;
+}
+function addMonths(ts, m) { const d = new Date(ts); d.setMonth(d.getMonth() + m); return d.getTime(); }
+function dealReminders(d, seeding) {
+  const out = [], mkF = (due, kind, note) => out.push({ id: 'f' + d.id + kind + due, enquiryId: null, dealId: d.id, customerId: d.customerId, businessId: kind === 'SERVICE' ? 'b3' : kind === 'INSURANCE' ? 'b4' : d.businessId, due, kind, note, done: false });
+  if (d.kind === 'VEHICLE') {
+    mkF(addMonths(d.date, 6), 'SERVICE', `6-month service and insurance check · ${d.item}`);
+    if (d.emiDay) { const n = new Date(); n.setDate(d.emiDay); n.setHours(10, 0, 0, 0); if (n.getTime() < Date.now() - D) n.setMonth(n.getMonth() + 1); mkF(n.getTime() - D, 'EMI', `EMI ${d.emi} due on ${fmtDay(n.getTime())} · ${d.item}`); }
+  }
+  if (d.kind === 'POLICY') mkF(d.expiry - 15 * D, 'INSURANCE', `Policy renews ${fmtDay(d.expiry)} · ${d.item}`);
+  if (d.kind === 'LOAN') { const n = new Date(); n.setDate(d.emiDay); n.setHours(10, 0, 0, 0); if (n.getTime() < Date.now()) n.setMonth(n.getMonth() + 1); mkF(n.getTime() - D, 'EMI', `EMI ${d.emi} due on ${fmtDay(n.getTime())} · ${d.item}`); }
+  return out;
+}
+
+/* ---------- state ---------- */
+const KEY = 'enquiry-desk-demo-v5';
+let state;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+const ui = { userId: null, bu: 'all', status: null, source: '', cat: '', owner: '', q: '', cq: '', open: null, outcomeFor: null, sim: null, logCall: null, exp: null, imp: { step: 1 }, adminTab: 'connections', draft: '', via: null, dealFor: null };
+
+/* ---------- helpers ---------- */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const C = id => state.customers.find(c => c.id === id) || { name: 'Unknown', phone: '', email: '' };
+const U = id => USERS.find(u => u.id === id);
+const ME = () => U(ui.userId);
+const bName = id => id ? BUS.find(b => b.id === id).name : 'Unassigned';
+const nid = p => p + (++state.seq);
+const fmtDay = ts => new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const fmtTime = ts => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function rel(ts) { const d = ts - Date.now(), m = Math.round(Math.abs(d) / 6e4); if (m < 1) return 'just now'; const s = m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; return d < 0 ? s + ' ago' : 'in ' + s; }
+const fmtPhone = p => p && p.startsWith('+91') && p.length === 13 ? '+91 ' + p.slice(3, 8) + ' ' + p.slice(8) : (p || '');
+function normPhone(p) { const d = String(p || '').replace(/\D/g, ''); if (d.length === 10 && /^[6-9]/.test(d)) return '+91' + d; if (d.length === 12 && d.startsWith('91')) return '+' + d; return ''; }
+const lastAct = e => e.timeline.length ? e.timeline[e.timeline.length - 1].at : e.createdAt;
+const openFU = e => state.followUps.filter(f => f.enquiryId === e.id && !f.done).sort((a, b) => a.due - b.due);
+const pill = st => `<span class="pill st-${st}">${ST[st]}</span>`;
+const src = s => `<span class="chip src-${s}">${SRC[s]}</span>`;
+function ownerFor(b) { if (!b) return null; const s = USERS.find(u => u.role === 'STAFF' && u.bus.includes(b)); return s ? s.id : 'u0'; }
+function match(words, text) { const t = ' ' + text.toLowerCase() + ' '; return words.find(w => new RegExp('[^a-z0-9]' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^a-z0-9]').test(t)); }
+function guessCat(text) { for (const c in CAT_WORDS) if (match(CAT_WORDS[c], text)) return c; return 'General'; }
+function guessBu(text) { const hits = Object.entries(BU_WORDS).map(([b, w]) => [b, match(w, text)]).filter(x => x[1]); return hits.length === 1 ? { b: hits[0][0], word: hits[0][1] } : null; }
+function log(text) { state.log.unshift({ at: Date.now(), by: ui.userId, text }); state.log = state.log.slice(0, 60); }
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+function endOfToday() { const e = new Date(); e.setHours(23, 59, 59, 999); return e.getTime(); }
+
+/* ---------- permissions ---------- */
+function can(action, e) {
+  const u = ME(); if (!u) return false;
+  if (u.role === 'OWNER') return true;
+  switch (action) {
+    case 'reassign': case 'review': case 'import': case 'export': case 'archive': case 'admin': return false;
+    case 'edit': return !e || e.ownerId === u.id || !e.ownerId;
+    default: return true;
+  }
+}
+function sees(e) {
+  const u = ME(); if (e.archived) return false;
+  if (u.role === 'OWNER') return true;
+  if (!e.businessId || !u.bus.includes(e.businessId)) return false;
+  return e.ownerId === u.id || !e.ownerId;
+}
+function myBus() { return BUS.filter(b => ME().bus.includes(b.id)); }
+function seesFU(f) {
+  if (f.enquiryId) { const e = state.enquiries.find(x => x.id === f.enquiryId); return e && sees(e); }
+  const u = ME(); return u.role === 'OWNER' || u.bus.includes(f.businessId);
+}
+
+/* ---------- intake pipeline (same steps as the structure document) ---------- */
+function ingest(evt) {
+  const steps = [];
+  if (evt.ref && state.seen.includes(evt.ref)) { steps.push({ ok: false, t: 'Received', d: `Message ID ${evt.ref} was already received. It is saved only once.` }); return { steps }; }
+  if (evt.ref) state.seen.push(evt.ref);
+  steps.push({ ok: true, t: 'Received', d: evt.source === 'WHATSAPP' ? `WhatsApp message received on ${evt.to}.` : evt.source === 'EMAIL' ? 'Forwarded email received.' : 'Received.' });
+  const phone = normPhone(evt.phone), email = (evt.email || '').toLowerCase().trim();
+  let bu = evt.businessId || null, how;
+  if (bu) how = evt.source === 'WHATSAPP' ? `The number ${evt.to} belongs to ${bName(bu)}.` : `Chosen as ${bName(bu)}.`;
+  else { const g = guessBu(evt.body); if (g) { bu = g.b; how = `The word "${g.word}" points to ${bName(bu)}.`; } else how = 'Business not clear, so it waits in Unassigned for the owner.'; }
+  const cat = guessCat(evt.body);
+  const summary = evt.source === 'EMAIL' ? (evt.body.match(/^Subject:\s*(.+)$/m)?.[1] ? 'Subject: ' + evt.body.match(/^Subject:\s*(.+)$/m)[1] : evt.body.slice(0, 80)) : evt.body.split('\n')[0].slice(0, 90);
+  steps.push({ ok: !!bu, t: 'Sorted', d: `${how} Category: ${cat}.` });
+  const c = (phone && state.customers.find(x => x.phone === phone)) || (email && state.customers.find(x => x.email === email));
+  const msg = { type: 'msg', dir: 'in', channel: evt.source, body: evt.body, at: Date.now() };
+  let enquiryId = null;
+  if (c) {
+    const open = state.enquiries.find(x => x.customerId === c.id && x.businessId === bu && !x.archived && !['WON', 'LOST'].includes(x.status));
+    if (open) { open.timeline.push(msg); enquiryId = open.id; steps.push({ ok: true, t: 'Customer', d: `Same ${phone && c.phone === phone ? 'number' : 'email'} as ${c.name}, who already has an open ${bName(bu)} query. Message added to that thread.` }); }
+    else {
+      state.review.unshift({ id: nid('r'), matchedCustomerId: c.id, matchCriteria: phone && c.phone === phone ? 'MATCH_PHONE' : 'MATCH_EMAIL', createdAt: Date.now(), payload: { name: evt.name, phone, email, businessId: bu, source: evt.source, summary, body: evt.body, ref: evt.ref } });
+      steps.push({ ok: false, t: 'Customer', d: `Same ${phone && c.phone === phone ? 'number' : 'email'} as existing customer ${c.name}. Sent to Review so you can confirm it's the same person.` });
+      save(); return { steps, review: true };
+    }
+  } else {
+    const nc = { id: nid('c'), name: evt.name || 'Unknown', phone, email }; state.customers.push(nc);
+    const e = { id: nid('q'), customerId: nc.id, businessId: bu, status: 'NEW', source: evt.source, category: cat, ownerId: ownerFor(bu), summary, sourceRef: evt.ref, createdAt: Date.now(), archived: false, timeline: [msg] };
+    state.enquiries.push(e); enquiryId = e.id;
+    steps.push({ ok: true, t: 'Customer', d: `First time we hear from them. New customer ${nc.name} added.` });
+  }
+  const e = state.enquiries.find(x => x.id === enquiryId);
+  steps.push({ ok: true, t: 'In the inbox', d: e.ownerId ? `Shows in All queries and in ${bName(bu)}. Assigned to ${U(e.ownerId).name}.` : 'Shows in All queries under Unassigned.' });
+  save(); return { steps, enquiryId };
+}
+
+/* ---------- shell ---------- */
+const NAV = [['inbox', 'All queries'], ['brief', 'Morning brief'], ['customers', 'Customers'], ['review', 'Review'], ['imports', 'Import'], ['reports', 'Reports'], ['admin', 'Master Admin']];
+function route() { const h = location.hash.slice(1) || 'inbox'; const i = h.indexOf('-'); return i < 0 ? { view: h, id: '' } : { view: h.slice(0, i), id: h.slice(i + 1) }; }
+function briefCount() { return state.followUps.filter(f => !f.done && f.due <= endOfToday() && seesFU(f)).length + state.enquiries.filter(e => sees(e) && e.status === 'NEW').length; }
+function shell(view, title, sub, main) {
+  const u = ME(), rev = state.review.length + state.enquiries.filter(e => !e.businessId && !e.archived).length;
+  const nav = NAV.filter(([k]) => (k !== 'review' || can('review')) && (k !== 'imports' || can('import')) && (k !== 'admin' || can('admin')));
+  const badge = { brief: [briefCount(), true], review: [rev, rev > 0] };
+  return `<div class="layout"><aside class="side">
+    <div class="brand"><b>Multi-Business Enquiry Desk</b><span>All your businesses, one inbox</span></div>
+    <nav class="nav" aria-label="Main">${nav.map(([k, l]) => `<a href="#${k}" class="${view === k ? 'on' : ''}">${l}${badge[k] && badge[k][0] ? `<span class="count ${badge[k][1] ? 'hot' : ''}">${badge[k][0]}</span>` : ''}</a>`).join('')}</nav>
+    <div class="me"><span><b>${esc(u.name)}</b><br><span class="hint">${ROLE[u.role]}${u.role !== 'OWNER' ? ' · ' + u.bus.map(bName).join(', ') : ''}</span></span><div class="row"><button class="btn sm" data-act="simOpen">Send a test message</button><button class="btn sm" data-act="logout">Switch user</button></div></div>
+  </aside><div class="main">
+    <header class="top"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>
+      <div class="row"><button class="btn primary" data-act="logCallOpen">+ Log a call</button></div></header>
+    <div class="content">${main}</div></div></div>
+  ${ui.open ? drawer(ui.open) : ''}${ui.sim ? simModal() : ''}${ui.logCall ? logCallModal() : ''}${ui.exp ? exportModal() : ''}`;
+}
+
+/* ---------- All queries (home) ---------- */
+function inbox() {
+  const tabs = ME().role === 'OWNER' ? [['all', 'All businesses'], ...BUS.map(b => [b.id, b.name]), ['none', 'Unassigned']] : [['all', 'All my businesses'], ...myBus().map(b => [b.id, b.name])];
+  const base = state.enquiries.filter(e => sees(e) && (ui.bu === 'all' || (ui.bu === 'none' ? !e.businessId : e.businessId === ui.bu)));
+  const kpi = (st, l, n) => `<button class="kpi ${ui.status === st ? 'on' : ''}" data-act="status" data-st="${st || ''}"><small>${l}</small><b>${n}</b></button>`;
+  const owners = USERS.filter(u => ME().role === 'OWNER' || ME().bus.some(b => u.bus.includes(b)));
+  const today = state.enquiries.filter(e => sees(e) && e.createdAt > Date.now() - D);
+  const perSrc = Object.keys(SRC).map(k => [k, today.filter(e => e.source === k).length]).filter(x => x[1]);
+  return `<div class="banner"><span><b>${today.length} new queries in the last 24 hours</b> · ${perSrc.map(([k, n]) => `${SRC[k]} ${n}`).join(' · ') || 'none yet'}</span><a class="btn sm" href="#brief">Open today's morning brief</a></div>
+  <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${ui.bu === k ? 'on' : ''}" data-act="bu" data-bu="${k}">${esc(l)}</button>`).join('')}</div>
+  <div class="kpis">${kpi(null, 'All queries', base.length)}${Object.keys(ST).map(st => kpi(st, ST[st], base.filter(e => e.status === st).length)).join('')}</div>
+  <div class="card"><div class="card-h"><div class="bar" style="flex:1">
+    <input type="search" id="q" placeholder="Search name, number or text" value="${esc(ui.q)}" aria-label="Search queries">
+    <select id="f-src" data-chg="source" aria-label="Source"><option value="">All sources</option>${Object.entries(SRC).map(([k, l]) => `<option value="${k}" ${ui.source === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <select id="f-cat" data-chg="cat" aria-label="Category"><option value="">All categories</option>${CATS.map(c => `<option ${ui.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    ${ME().role !== 'STAFF' ? `<select id="f-own" data-chg="owner" aria-label="Owner"><option value="">Everyone</option>${owners.map(u => `<option value="${u.id}" ${ui.owner === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>` : ''}
+  </div>${can('export') ? '<div class="row"><button class="btn" data-act="exportOpen">Export</button></div>' : ''}</div>
+  <div id="list">${inboxList()}</div></div>`;
+}
+function inboxList() {
+  const q = ui.q.toLowerCase();
+  const rows = state.enquiries.filter(e => sees(e) && (ui.bu === 'all' || (ui.bu === 'none' ? !e.businessId : e.businessId === ui.bu)) && (!ui.status || e.status === ui.status) && (!ui.source || e.source === ui.source) && (!ui.cat || e.category === ui.cat) && (!ui.owner || e.ownerId === ui.owner)
+    && (!q || [C(e.customerId).name, C(e.customerId).phone, C(e.customerId).email, e.summary].join(' ').toLowerCase().includes(q))).sort((a, b) => lastAct(b) - lastAct(a));
+  if (!rows.length) return `<div class="empty">No queries match these filters. <button class="btn sm" data-act="clear">Clear filters</button></div>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>Customer</th><th>Business</th><th>Source</th><th>Query</th><th>Handled by</th><th>Status</th><th>Next call</th></tr></thead><tbody>
+  ${rows.map(e => { const c = C(e.customerId), f = openFU(e)[0];
+    return `<tr data-act="open" data-id="${e.id}" tabindex="0" class="${ui.open === e.id ? 'sel' : ''}"><td class="who"><b>${esc(c.name)}</b><span>${esc(fmtPhone(c.phone) || c.email)}</span></td>
+    <td>${e.businessId ? esc(bName(e.businessId)) : '<span class="chip warn">Unassigned</span>'}</td><td>${src(e.source)}</td><td class="sum" title="${esc(e.summary)}">${esc(e.summary)}<div class="hint">${esc(e.category)} · ${rel(lastAct(e))}</div></td>
+    <td>${e.ownerId ? esc(U(e.ownerId).name) : '<span class="muted">None</span>'}</td><td>${pill(e.status)}</td>
+    <td>${f ? `<span class="${f.due < Date.now() ? 'overdue' : ''}">${rel(f.due)}</span>` : '<span class="muted">None</span>'}</td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+
+/* ---------- drawer (thread beside the list) ---------- */
+function drawer(id) {
+  const e = state.enquiries.find(x => x.id === id); if (!e || !sees(e)) return '';
+  const c = C(e.customerId), edit = can('edit', e), others = state.enquiries.filter(x => x.customerId === c.id && x.id !== e.id && sees(x)), deals = state.deals.filter(d => d.customerId === c.id), fus = openFU(e);
+  const lastWa = [...e.timeline].reverse().find(t => t.type === 'msg' && t.dir === 'in' && t.channel === 'WHATSAPP');
+  const via = ui.via || (c.phone ? 'WHATSAPP' : c.email ? 'EMAIL' : 'NOTE'), waOpen = lastWa && Date.now() - lastWa.at < 24 * H;
+  const thread = e.timeline.map(t => {
+    if (t.type === 'msg') return `<div class="msg ${t.dir}"><div class="meta"><span class="chip src-${t.channel}">${SRC[t.channel]}</span>${t.dir === 'out' ? esc(U(t.by)?.name || 'Team') : esc(c.name)} · ${fmtTime(t.at)}</div><p>${esc(t.body)}</p></div>`;
+    if (t.type === 'call') return `<div class="note"><div class="meta"><span class="chip src-CALL">Call</span>${esc(U(t.by)?.name || '')} · ${fmtTime(t.at)} · <b>${esc(t.outcome)}</b></div>${t.body ? `<p>${esc(t.body)}</p>` : ''}</div>`;
+    if (t.type === 'note') return `<div class="note"><div class="meta">Note by ${esc(U(t.by)?.name || '')} · ${fmtTime(t.at)}</div><p>${esc(t.body)}</p></div>`;
+    return `<div class="event">${esc(t.text)}${t.by ? ' · ' + esc(U(t.by)?.name || '') : ''} · ${fmtTime(t.at)}</div>`;
+  }).join('');
+  return `<div class="drawer-bg" data-act="close"></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title">
+  <div class="drawer-h"><div><h2 id="dr-title">${esc(c.name)}</h2><div class="hint"><span class="phone">${esc(fmtPhone(c.phone))}</span>${c.email ? ' · ' + esc(c.email) : ''}</div><div class="row" style="margin-top:6px">${src(e.source)}<span class="chip">${esc(bName(e.businessId))}</span>${pill(e.status)}</div></div>
+    <div class="row">${can('archive') ? `<button class="btn sm" data-act="archive" data-id="${e.id}">Archive</button>` : ''}<button class="btn sm" data-act="close" aria-label="Close">Close</button></div></div>
+  <div class="drawer-b">
+    <div class="summary"><small>Summary</small><p>${esc(e.summary)}</p></div>
+    <div class="grid3">
+      <label class="field"><span>Status</span><select id="d-st" data-chg="dStatus" data-id="${e.id}" ${edit ? '' : 'disabled'}>${Object.entries(ST).map(([k, l]) => `<option value="${k}" ${e.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field"><span>Category</span><select id="d-cat" data-chg="dCat" data-id="${e.id}" ${edit ? '' : 'disabled'}>${CATS.map(x => `<option ${e.category === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label class="field"><span>Business</span><select id="d-bu" data-chg="dBu" data-id="${e.id}" ${can('reassign') ? '' : 'disabled'}><option value="">Unassigned</option>${BUS.map(b => `<option value="${b.id}" ${e.businessId === b.id ? 'selected' : ''}>${b.name}</option>`).join('')}</select></label>
+    </div>
+    <label class="field"><span>Handled by</span><select id="d-own" data-chg="dOwner" data-id="${e.id}" ${can('reassign') ? '' : 'disabled'}><option value="">No owner</option>${USERS.filter(u => !e.businessId || u.bus.includes(e.businessId)).map(u => `<option value="${u.id}" ${e.ownerId === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
+    ${!edit ? '<p class="hint warn">This query belongs to someone else, so you can read it and add notes but not change it.</p>' : ''}
+
+    <div class="sec"><h3>Log a call</h3>
+      <div class="grid2"><select id="o-out" aria-label="Call outcome">${OUTCOMES.map(o => `<option>${o}</option>`).join('')}</select><input type="date" id="o-next" aria-label="Next call date" value="${new Date(Date.now() + D).toISOString().slice(0, 10)}"></div>
+      <input type="text" id="o-note" placeholder="What did they say? (optional)" aria-label="Call note">
+      <div class="row"><button class="btn primary sm" data-act="saveCall" data-id="${e.id}">Save call</button><label class="hint row" style="gap:4px"><input type="checkbox" id="o-sched" checked> Schedule next call on this date</label></div>
+    </div>
+
+    <div class="thread">${thread || '<div class="event">No messages yet</div>'}</div>
+
+    <div class="sec"><div class="row"><h3 style="flex:1">Reply</h3><select id="via" data-chg="via" aria-label="Send as">${c.phone ? `<option value="WHATSAPP" ${via === 'WHATSAPP' ? 'selected' : ''}>WhatsApp</option>` : ''}${c.email ? `<option value="EMAIL" ${via === 'EMAIL' ? 'selected' : ''}>Email</option>` : ''}<option value="NOTE" ${via === 'NOTE' ? 'selected' : ''}>Internal note</option></select></div>
+      ${via === 'WHATSAPP' && !waOpen ? '<p class="hint warn">It has been more than a day since their last WhatsApp message, so WhatsApp only allows a saved message:</p><select id="tpl" aria-label="Template"><option value="Hi {name}, following up on your enquiry. Is this a good time to talk?">Follow-up: Hi {name}, following up on your enquiry…</option><option value="Hi {name}, your vehicle is due for service. Reply YES to book a slot.">Service due: Hi {name}, your vehicle is due for service…</option></select>'
+        : `<textarea id="draft" placeholder="${via === 'NOTE' ? 'Only your team sees notes' : 'Type a reply'}">${esc(ui.draft)}</textarea>`}
+      <div class="row" style="justify-content:flex-end"><button class="btn sm primary" data-act="send" data-id="${e.id}">${via === 'NOTE' ? 'Save note' : 'Send'}</button></div></div>
+
+    <div class="sec"><h3>Next calls</h3>${fus.length ? fus.map(f => `<div class="li"><span class="grow ${f.due < Date.now() ? 'overdue' : ''}">${fmtTime(f.due)} (${rel(f.due)}) · ${esc(f.note)}</span><button class="btn sm" data-act="fuDone" data-id="${f.id}">Done</button></div>`).join('') : '<span class="hint">Nothing scheduled.</span>'}</div>
+
+    <div class="sec"><div class="row"><h3 style="flex:1">Deals and reminders</h3>${edit && ui.dealFor !== e.id ? `<button class="btn sm" data-act="dealOpen" data-id="${e.id}">Record a deal</button>` : ''}</div>
+      ${deals.length ? deals.map(d => `<div class="li"><span class="grow"><b>${esc(d.item)}</b><br><span class="hint">${d.kind === 'VEHICLE' ? 'Sold ' + fmtDay(d.date) : d.kind === 'POLICY' ? 'Expires ' + fmtDay(d.expiry) : 'Loan · EMI day ' + d.emiDay}</span></span></div>`).join('') : '<span class="hint">No deals yet. When you record one, the 6-month service, insurance and EMI calls are added automatically.</span>'}
+      ${ui.dealFor === e.id ? dealForm(e) : ''}</div>
+
+    ${others.length ? `<div class="sec"><h3>Other queries from ${esc(c.name.split(' ')[0])}</h3>${others.map(o => `<div class="li"><button class="btn sm" data-act="open" data-id="${o.id}">${esc(bName(o.businessId))}</button><span class="grow hint">${esc(o.summary)}</span>${pill(o.status)}</div>`).join('')}</div>` : ''}
+  </div></aside>`;
+}
+function dealForm(e) {
+  return `<div class="grid2"><label class="field"><span>Type</span><select id="dl-kind" data-chg="noop"><option value="VEHICLE">Vehicle sale</option><option value="POLICY">Insurance policy</option><option value="LOAN">Loan / EMI</option></select></label>
+  <label class="field"><span>Date (sale, or policy expiry)</span><input type="date" id="dl-date" value="${new Date().toISOString().slice(0, 10)}"></label></div>
+  <input type="text" id="dl-item" placeholder="e.g. TVS Jupiter · MH12 AB 1234" aria-label="Deal item">
+  <div class="grid2"><input type="text" id="dl-emiday" placeholder="EMI day of month (optional)" inputmode="numeric" aria-label="EMI day"><input type="text" id="dl-emi" placeholder="EMI amount (optional)" aria-label="EMI amount"></div>
+  <div class="row"><button class="btn sm primary" data-act="dealSave" data-id="${e.id}">Save and create reminders</button><button class="btn sm" data-act="dealClose">Cancel</button></div>`;
+}
+
+/* ---------- Morning brief ---------- */
+function brief() {
+  const now = Date.now(), eod = endOfToday();
+  const fus = state.followUps.filter(f => !f.done && seesFU(f) && f.due <= eod);
+  const group = k => fus.filter(f => f.kind === k).sort((a, b) => a.due - b.due);
+  const fresh = state.enquiries.filter(e => sees(e) && e.status === 'NEW' && !openFU(e).some(f => f.due <= eod)).sort((a, b) => a.createdAt - b.createdAt);
+  const soon = state.followUps.filter(f => !f.done && seesFU(f) && f.due > eod && f.due < now + 7 * D).sort((a, b) => a.due - b.due);
+  const total = fus.length + fresh.length;
+  const row = (c, title, detail, due, acts) => `<div class="task"><div><div class="row"><b>${esc(c.name)}</b><span class="phone">${esc(fmtPhone(c.phone) || c.email)}</span></div><div class="hint">${detail}</div>${due ? `<div class="${due < now ? 'overdue' : 'hint'}">${due < now ? 'Overdue · ' : ''}${fmtTime(due)}</div>` : ''}</div><div class="acts">${acts}</div></div>`;
+  const fuActs = f => `${f.enquiryId ? `<button class="btn sm" data-act="open" data-id="${f.enquiryId}">Open</button>` : ''}<button class="btn sm primary" data-act="briefDone" data-id="${f.id}">Called · done</button><button class="btn sm" data-act="briefLater" data-id="${f.id}">Tomorrow</button><button class="btn sm" data-act="briefNR" data-id="${f.id}">Not reachable</button>`;
+  const sec = (t, sub, items) => `<div class="card"><div class="card-h"><h2>${t}</h2><span class="count ${items.length ? 'hot' : ''}">${items.length}</span></div>${items.length ? items.join('') : `<div class="empty">${sub}</div>`}</div>`;
+  const msg = `Good morning! Today's calls (${fmtDay(now)}):\n• ${fresh.length} new queries waiting for a first call\n• ${group('CALLBACK').length} follow-up calls\n• ${group('SERVICE').length} service reminders (6 months after sale)\n• ${group('INSURANCE').length} insurance renewals\n• ${group('EMI').length} EMI reminders\nOpen the dashboard for names and numbers.`;
+  return `<div class="brief"><div style="display:flex;flex-direction:column;gap:14px">
+    <p class="muted" style="margin:0">${total} calls for today${ME().role === 'STAFF' ? ' in your queue' : ''}. Each call's outcome is saved to the customer's history.</p>
+    ${sec('New queries waiting for a first call', 'Everyone has been called.', fresh.map(e => row(C(e.customerId), '', `${src(e.source)} ${esc(bName(e.businessId))} · ${esc(e.summary)}`, null, `<button class="btn sm primary" data-act="open" data-id="${e.id}">Open and call</button>`)))}
+    ${sec('Follow-up calls', 'No follow-ups due today.', group('CALLBACK').map(f => row(C(f.customerId), '', `${esc(bName(f.businessId))} · ${esc(f.note)}`, f.due, fuActs(f))))}
+    ${sec('Service due (6 months after sale)', 'No service calls today.', group('SERVICE').map(f => row(C(f.customerId), '', esc(f.note), f.due, fuActs(f))))}
+    ${sec('Insurance renewals', 'No renewals today.', group('INSURANCE').map(f => row(C(f.customerId), '', esc(f.note), f.due, fuActs(f))))}
+    ${sec('EMI reminders', 'No EMI calls today.', group('EMI').map(f => row(C(f.customerId), '', esc(f.note), f.due, fuActs(f))))}
+  </div><div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card"><div class="card-h"><h2>Sent to the owner at 8:00 AM</h2></div><div class="card-b"><div class="wa-preview">${esc(msg)}</div><span class="hint">Sent automatically every morning.</span></div></div>
+    <div class="card"><div class="card-h"><h2>Coming up this week</h2></div><div class="card-b">${soon.length ? soon.slice(0, 8).map(f => `<div class="li"><span class="grow"><b>${esc(C(f.customerId).name)}</b><br><span class="hint">${esc(f.note)}</span></span><span class="hint">${fmtDay(f.due)}</span></div>`).join('') : '<span class="hint">Nothing else this week.</span>'}</div></div>
+  </div></div>`;
+}
+
+/* ---------- Customers ---------- */
+function customers() {
+  const q = ui.cq.toLowerCase(), vis = state.customers.filter(c => state.enquiries.some(e => e.customerId === c.id && sees(e)) || (ME().role === 'OWNER'));
+  const list = vis.filter(c => !q || [c.name, c.phone, c.email].join(' ').toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  return `<div class="card"><div class="card-h"><input type="search" id="cq" placeholder="Search customers" value="${esc(ui.cq)}" aria-label="Search customers" style="flex:1"></div>
+  <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Businesses</th><th class="num">Queries</th><th>Deals</th></tr></thead><tbody>
+  ${list.map(c => { const es = state.enquiries.filter(e => e.customerId === c.id && sees(e)), ds = state.deals.filter(d => d.customerId === c.id);
+    return `<tr data-act="cust" data-id="${c.id}" tabindex="0"><td><b>${esc(c.name)}</b></td><td class="phone">${esc(fmtPhone(c.phone) || c.email)}</td><td>${[...new Set(es.map(e => bName(e.businessId)))].map(b => `<span class="chip">${esc(b)}</span>`).join(' ')}</td><td class="num">${es.length}</td><td class="muted">${ds.map(d => esc(d.item.split(' · ')[0])).join(', ')}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+}
+function customerPage(id) {
+  const c = state.customers.find(x => x.id === id); if (!c) return `<div class="empty">Customer not found. <a href="#customers">Back</a></div>`;
+  const es = state.enquiries.filter(e => e.customerId === c.id && sees(e)), ds = state.deals.filter(d => d.customerId === c.id), fs = state.followUps.filter(f => f.customerId === c.id && !f.done && seesFU(f)).sort((a, b) => a.due - b.due);
+  return `<a href="#customers">← Customers</a><div class="cols2">
+  <div class="card"><div class="card-h"><h2>${esc(c.name)}</h2></div><div class="card-b"><dl class="kv"><dt>Phone</dt><dd class="phone">${esc(fmtPhone(c.phone) || '—')}</dd><dt>Email</dt><dd>${esc(c.email || '—')}</dd></dl></div></div>
+  <div class="card"><div class="card-h"><h2>Upcoming calls</h2></div><div class="card-b">${fs.length ? fs.map(f => `<div class="li"><span class="grow ${f.due < Date.now() ? 'overdue' : ''}">${fmtDay(f.due)} · ${esc(f.note)}</span></div>`).join('') : '<span class="hint">None.</span>'}</div></div></div>
+  <div class="card"><div class="card-h"><h2>Queries across all businesses</h2></div><div class="tbl-wrap"><table><thead><tr><th>Business</th><th>Query</th><th>Source</th><th>Status</th><th>Date</th></tr></thead><tbody>
+  ${es.map(e => `<tr data-act="open" data-id="${e.id}" tabindex="0"><td>${esc(bName(e.businessId))}</td><td>${esc(e.summary)}</td><td>${src(e.source)}</td><td>${pill(e.status)}</td><td class="muted">${fmtDay(e.createdAt)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No queries you can see.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><div class="card-h"><h2>Deals</h2></div><div class="card-b">${ds.length ? ds.map(d => `<div class="li"><span class="grow"><b>${esc(d.item)}</b> · ${esc(bName(d.businessId))}</span><span class="hint">${fmtDay(d.date)}</span></div>`).join('') : '<span class="hint">None.</span>'}</div></div>`;
+}
+
+/* ---------- Review ---------- */
+function review() {
+  const un = state.enquiries.filter(e => !e.businessId && !e.archived);
+  return `<p class="muted" style="margin:0">When a message comes from a number or email you already have, you decide whether it's the same person. Nothing is merged on its own.</p>
+  <div class="card"><div class="card-h"><h2>Possible duplicates</h2><span class="count ${state.review.length ? 'hot' : ''}">${state.review.length}</span></div><div class="card-b">
+  ${state.review.length ? state.review.map(r => { const c = C(r.matchedCustomerId), p = r.payload; return `<div class="sec"><div class="row" style="justify-content:space-between"><span class="chip warn">${r.matchCriteria === 'MATCH_PHONE' ? 'Same phone number' : 'Same email'}</span><span class="hint">${fmtTime(r.createdAt)}</span></div>
+    <div class="dup"><div><small>Existing customer</small><b style="display:block">${esc(c.name)}</b><dl class="kv"><dt>Phone</dt><dd>${esc(fmtPhone(c.phone) || '—')}</dd><dt>Email</dt><dd>${esc(c.email || '—')}</dd><dt>Queries</dt><dd>${state.enquiries.filter(e => e.customerId === c.id).length}</dd></dl></div>
+    <div><small>Incoming query</small><b style="display:block">${esc(p.name)}</b><dl class="kv"><dt>Phone</dt><dd>${esc(fmtPhone(p.phone) || '—')}</dd><dt>Email</dt><dd>${esc(p.email || '—')}</dd><dt>Via</dt><dd>${SRC[p.source]} · ${esc(bName(p.businessId))}</dd></dl><p class="hint" style="margin:6px 0 0">"${esc(p.body)}"</p></div></div>
+    <div class="row"><button class="btn sm primary" data-act="revSame" data-id="${r.id}">Same customer</button><button class="btn sm" data-act="revSep" data-id="${r.id}">Separate customer</button><button class="btn sm danger" data-act="revDel" data-id="${r.id}">Delete lead</button></div></div>`; }).join('') : '<div class="empty">No possible duplicates.</div>'}
+  </div></div>
+  <div class="card"><div class="card-h"><h2>Unassigned queries</h2><span class="count ${un.length ? 'hot' : ''}">${un.length}</span></div>${un.length ? un.map(e => { const c = C(e.customerId); return `<div class="task"><div><div class="row"><b>${esc(c.name)}</b><span class="phone">${esc(fmtPhone(c.phone) || c.email)}</span>${src(e.source)}</div><div class="hint">${esc(e.summary)}</div></div><div class="acts">${BUS.map(b => `<button class="btn sm" data-act="assignBu" data-id="${e.id}" data-bu="${b.id}">${b.name}</button>`).join('')}</div></div>`; }).join('') : '<div class="empty">Every query has a business.</div>'}</div>`;
+}
+
+/* ---------- Import ---------- */
+function imports() {
+  const s = ui.imp; let body = '';
+  if (s.step === 1) body = `<div class="card-b"><div class="cols2">
+    <div class="sec"><h3>Partner app PDF</h3><p class="hint" style="margin:0">Upload the daily report from the TVS, Bajaj or other partner apps. Every lead in it is added to the inbox.</p>
+      <div class="row"><button class="btn sm primary" data-act="impPdf" data-k="tvs">Try a TVS report</button><button class="btn sm" data-act="impPdf" data-k="bajaj">Try a Bajaj report</button></div></div>
+    <div class="sec"><h3>Excel / CSV</h3><p class="hint" style="margin:0">Bring in old registers and customer lists. Sale dates start the service reminders straight away.</p>
+      <div class="row"><button class="btn sm" data-act="impCsvSample">Try a sample register</button><label class="btn sm">Upload a CSV file<input type="file" id="imp-file" accept=".csv,text/csv" data-chg="impFile" hidden></label></div></div></div></div>`;
+  if (s.step === 2) { const n = k => s.rows.filter(r => r.kind === k).length;
+    body = `<div class="card-b"><div class="row"><b>${esc(s.name)}</b><span class="hint">${s.kind === 'PDF' ? esc(s.tpl) : 'Excel / CSV'}</span></div>
+    <div class="row"><span class="chip ok">${n('new')} new</span><span class="chip">${n('match')} match an existing customer → Review</span><span class="chip warn">${n('error')} errors, skipped</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>Business</th><th>Details</th><th>Result</th></tr></thead><tbody>
+    ${s.rows.map((r, i) => `<tr><td class="muted">${i + 1}</td><td>${esc(r.name)}</td><td class="phone">${esc(fmtPhone(r.phone) || r.raw)}</td><td>${esc(bName(r.bu))}</td><td class="muted">${esc(r.detail)}</td><td>${r.kind === 'new' ? '<span class="chip ok">New</span>' : r.kind === 'match' ? `<span class="chip">Matches ${esc(r.match)}</span>` : `<span class="chip warn">${esc(r.err)}</span>`}</td></tr>`).join('')}
+    </tbody></table></div><div class="row"><button class="btn" data-act="impBack">Back</button><button class="btn primary" data-act="impCommit">Import</button></div></div>`; }
+  return `<div class="card"><div class="card-h"><h2>Import queries</h2><span class="hint">You check everything before it is saved</span></div>${body}</div>
+  <div class="card"><div class="card-h"><h2>Import history</h2></div><div class="tbl-wrap"><table><thead><tr><th>File</th><th>When</th><th>By</th><th class="num">Added</th><th class="num">To review</th><th class="num">Skipped</th><th></th></tr></thead><tbody>
+  ${state.imports.slice().reverse().map(b => `<tr><td>${esc(b.name)}</td><td class="muted">${fmtTime(b.at)}</td><td>${esc(U(b.by)?.name || '')}</td><td class="num">${b.created}</td><td class="num">${b.held}</td><td class="num">${b.skipped}</td><td>${b.undone ? '<span class="chip">Undone</span>' : b.locked ? '' : `<button class="btn sm danger" data-act="impUndo" data-id="${b.id}">Undo</button>`}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+function classifyRows(rows) { return rows.map(r => { const phone = normPhone(r.raw); const o = { ...r, phone };
+  if (!phone) { o.kind = 'error'; o.err = r.raw ? 'Mobile number invalid' : 'No mobile number'; return o; }
+  const c = state.customers.find(x => x.phone === phone); if (c) { o.kind = 'match'; o.match = c.name; o.cid = c.id; } else o.kind = 'new'; return o; }); }
+function parseCSV(text) { const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch; }
+  if (cur || row.length) { row.push(cur); rows.push(row); } return rows.filter(r => r.some(v => v.trim())); }
+function loadCSV(text, name) {
+  const all = parseCSV(text); if (all.length < 2) { toast('That file has no data rows.'); return; }
+  const h = all[0].map(x => x.toLowerCase()), col = re => h.findIndex(x => re.test(x));
+  const ni = col(/name/), pi = col(/mobile|phone|number/), bi = col(/business|branch/), vi = col(/vehicle|model|requirement/), di = col(/date/), noi = col(/note/);
+  const rows = all.slice(1).map(r => ({ name: r[ni] || 'Unknown', raw: (r[pi] || '').trim(), bu: (BUS.find(b => b.name.toLowerCase() === (r[bi] || '').toLowerCase().trim()) || {}).id || null, detail: [r[vi], r[di] ? 'sold ' + r[di] : '', r[noi]].filter(Boolean).join(' · '), saleDate: r[di] ? new Date(r[di]).getTime() : null, item: r[vi] || '', cat: r[di] ? 'Service' : 'General' }));
+  ui.imp = { step: 2, kind: 'EXCEL', name, rows: classifyRows(rows) }; render();
+}
+
+/* ---------- Reports ---------- */
+function reports() {
+  const live = state.enquiries.filter(sees), busList = ME().role === 'OWNER' ? BUS : myBus();
+  const src2 = Object.keys(SRC).map(k => [SRC[k], live.filter(e => e.source === k).length]), max = Math.max(1, ...src2.map(x => x[1]));
+  const calls = live.flatMap(e => e.timeline.filter(t => t.type === 'call' && t.at > Date.now() - 7 * D));
+  const staff = USERS.filter(u => u.role !== 'OWNER' && (ME().role === 'OWNER' || u.id === ui.userId));
+  return `<div class="card"><div class="card-h"><h2>By business</h2></div><div class="tbl-wrap"><table><thead><tr><th>Business</th><th class="num">Queries</th>${Object.values(ST).map(l => `<th class="num">${l}</th>`).join('')}<th class="num">Win rate</th></tr></thead><tbody>
+  ${busList.map(b => { const es = live.filter(e => e.businessId === b.id), n = s => es.filter(e => e.status === s).length, cl = n('WON') + n('LOST');
+    return `<tr><td><b>${b.name}</b></td><td class="num">${es.length}</td>${Object.keys(ST).map(s => `<td class="num">${n(s)}</td>`).join('')}<td class="num">${cl ? Math.round(n('WON') / cl * 100) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>
+  <div class="cols2"><div class="card"><div class="card-h"><h2>Where queries come from</h2></div><div class="card-b">${src2.map(([l, n]) => `<div class="hbar"><span>${l}</span><div class="track"><div class="fill" style="width:${n / max * 100}%"></div></div><span class="num">${n}</span></div>`).join('')}</div></div>
+  <div class="card"><div class="card-h"><h2>Calls and follow-ups</h2><span class="hint">${calls.length} calls logged in 7 days</span></div><div class="tbl-wrap"><table><thead><tr><th>Person</th><th class="num">Open queries</th><th class="num">Overdue calls</th></tr></thead><tbody>
+  ${staff.map(u => { const open = state.enquiries.filter(e => e.ownerId === u.id && !e.archived && !['WON', 'LOST'].includes(e.status)); const od = state.followUps.filter(f => !f.done && f.due < Date.now() && f.enquiryId && open.some(e => e.id === f.enquiryId)).length;
+    return `<tr><td>${esc(u.name)}</td><td class="num">${open.length}</td><td class="num ${od ? 'overdue' : ''}">${od}</td></tr>`; }).join('')}</tbody></table></div></div></div>`;
+}
+
+/* ---------- Master Admin ---------- */
+function admin() {
+  const t = ui.adminTab, tab = (k, l) => `<button class="tab ${t === k ? 'on' : ''}" data-act="adminTab" data-k="${k}">${l}</button>`;
+  let body = '';
+  if (t === 'connections') body = `<div class="card"><div class="card-h"><h2>Businesses and channels</h2></div><div class="tbl-wrap"><table><thead><tr><th>Business</th><th>WhatsApp number</th><th>Emails sorted here when the subject says</th><th>Staff</th></tr></thead><tbody>
+    ${BUS.map(b => `<tr><td><b>${b.name}</b></td><td><span class="chip src-WHATSAPP">${b.wa}</span></td><td class="muted">"${BU_WORDS[b.id][0]}"</td><td class="muted">${USERS.filter(u => u.role !== 'OWNER' && u.bus.includes(b.id)).map(u => esc(u.name)).join(', ')}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="cols2"><div class="card"><div class="card-h"><h2>Email inbox</h2><span class="chip ok">Connected</span></div><div class="card-b"><p style="margin:0">Forward any enquiry email to <b>enquiry@client-demo.in</b> and it appears in the inbox within a minute.</p></div></div>
+    <div class="card"><div class="card-h"><h2>WhatsApp Business</h2><span class="chip ok">Connected</span></div><div class="card-b"><p style="margin:0">Messages to your business WhatsApp numbers appear in the inbox as they arrive.</p><span class="hint">Saved messages: follow-up, service due, insurance renewal, EMI reminder, morning brief</span></div></div></div>`;
+  if (t === 'users') body = `<div class="card"><div class="card-h"><h2>Users</h2><span class="hint">Sign in with Google. Only these emails can log in.</span></div><div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Google email</th><th>Role</th><th>Businesses</th></tr></thead><tbody>${USERS.map(u => `<tr><td>${esc(u.name)}</td><td class="muted">${u.email}</td><td>${ROLE[u.role]}</td><td class="muted">${u.bus.map(bName).join(', ')}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="card-h"><h2>Permissions</h2></div><div class="tbl-wrap"><table><thead><tr><th>Action</th><th>Owner (Master Admin)</th><th>Staff (restricted)</th></tr></thead><tbody>${PERMS.map(p => `<tr><td>${p[0]}</td>${p.slice(1).map(v => `<td class="${v === 'Yes' || v === 'All' ? 'yes' : v === 'No' ? 'no' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  if (t === 'categories') body = `<div class="cols2"><div class="card"><div class="card-h"><h2>Statuses</h2></div><div class="card-b"><div class="row">${Object.keys(ST).map(pill).join('')}</div><span class="hint">You can rename these.</span></div></div>
+    <div class="card"><div class="card-h"><h2>Categories (reason for the query)</h2></div><div class="card-b"><div class="row">${CATS.map(c => `<span class="chip">${c}</span>`).join('')}</div><span class="hint">Picked automatically from the message; staff can change it.</span></div></div></div>
+    <div class="card"><div class="card-h"><h2>Reminder rules</h2></div><div class="card-b"><ul style="margin:0;padding-left:18px"><li>Vehicle sale → service and insurance call 6 months later</li><li>Insurance policy → renewal call 15 days before expiry</li><li>Loan → EMI reminder 1 day before each due date</li><li>Morning brief → owner gets the day's call list on WhatsApp at 8:00 AM</li></ul></div></div>`;
+  if (t === 'activity') body = `<div class="card"><div class="card-h"><h2>Activity log</h2><span class="hint">Who changed what</span></div><div class="card-b">${state.log.length ? state.log.map(l => `<div class="li"><span class="grow">${esc(l.text)}</span><span class="hint">${esc(U(l.by)?.name || '')} · ${rel(l.at)}</span></div>`).join('') : '<span class="hint">Nothing yet. Every change anyone makes appears here.</span>'}</div></div>
+    <div class="card"><div class="card-h"><h2>Backups</h2><span class="chip ok">Automatic</span></div><div class="card-b"><p style="margin:0">Your data is backed up every day automatically.</p><div><button class="btn danger" data-act="reset">Reset sample data</button></div></div></div>`;
+  return `<div class="tabs">${tab('connections', 'Connections')}${tab('users', 'Users and permissions')}${tab('categories', 'Statuses, categories, reminders')}${tab('activity', 'Activity and backups')}</div>${body}`;
+}
+
+/* ---------- modals ---------- */
+const PRESETS = [
+  { label: 'New WhatsApp on TVS number', source: 'WHATSAPP', to: 'b1', name: 'Tanvi Shah', phone: '9812345670', email: '', body: 'Hi, is there any offer on Ntorq 125 this month? Need EMI details also.' },
+  { label: 'Priya writes again', source: 'WHATSAPP', to: 'b1', name: 'Priya Sharma', phone: '9811223344', email: '', body: 'Can I come on Sunday instead of Saturday?' },
+  { label: 'Known number, new business', source: 'WHATSAPP', to: 'b4', name: 'Karan Singhal', phone: '9811224455', email: '', body: 'I also need insurance for my old Activa.' },
+  { label: 'Forwarded email', source: 'EMAIL', to: '', name: 'Ritika Menon', phone: '', email: 'ritika.menon@gmail.com', body: 'Subject: Service booking\n\nHello, I want to book a service for my bike this weekend. My number is 9845098450.' },
+  { label: 'Email, business unclear', source: 'EMAIL', to: '', name: 'S. Rao', phone: '', email: 's.rao@yahoo.com', body: 'Subject: Information\n\nPlease share details.' }
+];
+function simModal() { const s = ui.sim;
+  return `<div class="overlay" data-act="simBg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="sim-t"><div class="card-h"><h2 id="sim-t">Send a test message</h2><button class="btn sm" data-act="simClose">Close</button></div><div class="card-b">
+  ${s.result ? `<p class="hint" style="margin:0">What happened:</p><div class="pipe">${s.result.steps.map(x => `<div><span class="ic ${x.ok ? '' : 'x'}">${x.ok ? '✓' : '!'}</span><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div>`).join('')}</div>
+    <div class="row">${s.result.enquiryId ? `<button class="btn primary" data-act="simGo" data-id="${s.result.enquiryId}">Open the query</button>` : ''}${s.result.review ? '<a class="btn primary" href="#review" data-act="simClose">Open Review</a>' : ''}<button class="btn" data-act="simAgain">Send it again</button><button class="btn" data-act="simNew">Send another</button></div>`
+  : `<div class="presets">${PRESETS.map((p, i) => `<button class="btn sm" data-act="simPreset" data-i="${i}">${esc(p.label)}</button>`).join('')}</div>
+    <div class="grid2"><label class="field"><span>Channel</span><select id="s-src" data-chg="simSrc"><option value="WHATSAPP" ${s.source === 'WHATSAPP' ? 'selected' : ''}>WhatsApp</option><option value="EMAIL" ${s.source === 'EMAIL' ? 'selected' : ''}>Forwarded email</option></select></label>
+    ${s.source === 'WHATSAPP' ? `<label class="field"><span>Received on</span><select id="s-to">${BUS.map(b => `<option value="${b.id}" ${s.to === b.id ? 'selected' : ''}>${b.wa} · ${b.name}</option>`).join('')}</select></label>` : '<div class="field"><span>Received on</span><span>enquiry@client-demo.in</span></div>'}
+    <label class="field"><span>Name</span><input type="text" id="s-name" value="${esc(s.name)}"></label>
+    <label class="field"><span>${s.source === 'EMAIL' ? 'Sender email' : 'Mobile'}</span><input type="text" id="s-ct" value="${esc(s.source === 'EMAIL' ? s.email : s.phone)}"></label></div>
+    <label class="field"><span>Message</span><textarea id="s-body" rows="4">${esc(s.body)}</textarea></label>
+    <p class="hint" id="s-err" hidden></p><div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="simSend">Send</button></div>`}
+  </div></div></div>`; }
+function logCallModal() { const l = ui.logCall, phone = normPhone(l.phone), c = phone && state.customers.find(x => x.phone === phone), hist = c ? state.enquiries.filter(e => e.customerId === c.id && sees(e)) : [];
+  return `<div class="overlay" data-act="lcBg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="lc-t"><div class="card-h"><h2 id="lc-t">Log a call or walk-in</h2><button class="btn sm" data-act="lcClose">Close</button></div><div class="card-b">
+  <div class="grid2"><label class="field"><span>Mobile number</span><input type="tel" id="lc-phone" value="${esc(l.phone)}" placeholder="98xxxxxxxx" inputmode="tel"></label><label class="field"><span>Type</span><select id="lc-type"><option value="CALL">Phone call</option><option value="WALKIN" ${l.type === 'WALKIN' ? 'selected' : ''}>Walk-in</option></select></label></div>
+  ${c ? `<div class="banner"><span>Existing customer: <b>${esc(c.name)}</b> · ${hist.length} earlier ${hist.length === 1 ? 'query' : 'queries'}${hist[0] ? ': ' + esc(hist[0].summary) : ''}</span></div>` : phone ? '<span class="hint">New number. A new customer will be created.</span>' : '<span class="hint">Type the number first; if they called before, their history shows here.</span>'}
+  <div class="grid2"><label class="field"><span>Name</span><input type="text" id="lc-name" value="${esc(c ? c.name : l.name)}" ${c ? 'readonly' : ''}></label>
+  <label class="field"><span>Business</span><select id="lc-bu">${(ME().role === 'OWNER' ? BUS : myBus()).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></label>
+  <label class="field"><span>Category</span><select id="lc-cat">${CATS.map(x => `<option>${x}</option>`).join('')}</select></label>
+  <label class="field"><span>Outcome</span><select id="lc-out">${OUTCOMES.map(o => `<option>${o}</option>`).join('')}</select></label></div>
+  <label class="field"><span>What did they ask?</span><input type="text" id="lc-sum" value="${esc(l.sum)}" placeholder="e.g. Wants Jupiter price and EMI"></label>
+  <label class="field"><span>Next call (optional)</span><input type="date" id="lc-next"></label>
+  <p class="hint warn" id="lc-err" hidden></p><div class="row" style="justify-content:flex-end"><button class="btn primary" data-act="lcSave">Save</button></div></div></div></div>`; }
+function exportModal() { const rows = state.enquiries.filter(sees).map(e => { const c = C(e.customerId); return [c.name, c.phone, c.email, bName(e.businessId), SRC[e.source], e.category, ST[e.status], e.summary.replace(/"/g, "'"), new Date(e.createdAt).toISOString().slice(0, 10)].map(v => `"${v || ''}"`).join(','); });
+  const csv = 'Name,Phone,Email,Business,Source,Category,Status,Query,Date\n' + rows.join('\n');
+  return `<div class="overlay" data-act="expBg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ex-t"><div class="card-h"><h2 id="ex-t">Export (${rows.length} queries)</h2><button class="btn sm" data-act="expClose">Close</button></div><div class="card-b"><textarea id="exp-text" rows="10" readonly style="font-family:var(--f-mono);font-size:12px">${esc(csv)}</textarea><div class="row"><button class="btn primary sm" data-act="expCopy">Copy CSV</button><span class="hint">Paste into Excel or Google Sheets.</span></div></div></div></div>`; }
+function login() {
+  return `<div class="login"><div class="modal"><h1>Multi-Business Enquiry Desk</h1><p class="muted" style="margin:0">Every query from WhatsApp, email, calls and partner apps in one place.</p>
+  <button class="btn primary" data-act="google" style="padding:10px">Continue with Google</button>
+  ${ui.chooser ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="hint">Choose an account</span>${USERS.map(u => `<button class="acct" data-act="signin" data-id="${u.id}"><span><b>${esc(u.name)}</b><small>${u.email}</small></span><small>${ROLE[u.role]}</small></button>`).join('')}</div>` : '<span class="hint">Only emails added by the owner can sign in.</span>'}
+  </div></div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const app = document.getElementById('app');
+  if (!ui.userId) { app.innerHTML = login(); return; }
+  const r = route(); let v = r.view;
+  if ((v === 'review' && !can('review')) || (v === 'imports' && !can('import')) || (v === 'admin' && !can('admin'))) {
+    app.innerHTML = shell(v, 'Not available', '', `<div class="lock">Your role (${ROLE[ME().role]}) can't open this page. The owner controls this in Master Admin.</div>`); return; }
+  const views = { inbox: ['All queries', 'Every query from every channel, newest first', inbox], brief: ['Morning brief', `Whom to call today · ${fmtDay(Date.now())}`, brief], customers: ['Customers', 'One profile per person across all businesses', customers],
+    review: ['Review', 'Possible duplicates and unassigned queries', review], imports: ['Import', 'Partner app PDFs and Excel registers', imports], reports: ['Reports', '', reports], admin: ['Master Admin', 'Only the owner sees this', admin] };
+  if (v === 'cust') app.innerHTML = shell('customers', 'Customer', '', customerPage(r.id));
+  else { if (!views[v]) v = 'inbox'; const [t, s, fn] = views[v]; app.innerHTML = shell(v, t, s, fn()); }
+}
+window.addEventListener('hashchange', () => { ui.open = ui.pendingOpen || null; ui.pendingOpen = null; render(); window.scrollTo(0, 0); });
+function openInInbox(id) { if (route().view !== 'inbox') { ui.pendingOpen = id; location.hash = 'inbox'; } else { ui.open = id; render(); } }
+
+/* ---------- actions ---------- */
+const val = id => (document.getElementById(id)?.value || '').trim();
+const findE = id => state.enquiries.find(x => x.id === id);
+function setStatus(e, st) { if (e.status === st) return; e.timeline.push({ type: 'event', text: `Status: ${ST[e.status]} → ${ST[st]}`, at: Date.now(), by: ui.userId }); log(`${C(e.customerId).name}: status ${ST[e.status]} → ${ST[st]}`); e.status = st; }
+function resched(f, days, note) { f.due = new Date(new Date().setHours(11, 0, 0, 0)).getTime() + days * D; if (note) f.note = note; }
+function finishFU(f) { f.done = true;
+  if (f.dealId) { const d = state.deals.find(x => x.id === f.dealId), next = { ...f, id: nid('f'), done: false };
+    if (f.kind === 'EMI') next.due = addMonths(f.due, 1); else if (f.kind === 'INSURANCE') next.due = addMonths(f.due, 12); else next.due = addMonths(f.due, 6);
+    next.note = f.note; state.followUps.push(next); return `Done. Next ${f.kind === 'EMI' ? 'EMI' : f.kind === 'INSURANCE' ? 'renewal' : 'service'} call scheduled for ${fmtDay(next.due)}.`; }
+  return 'Marked done.'; }
+const ACT = {
+  google: () => { ui.chooser = true; render(); },
+  signin: el => { ui.userId = el.dataset.id; ui.chooser = false; ui.bu = 'all'; ui.owner = ''; try { sessionStorage.setItem(KEY + '-u', ui.userId); } catch (e) {} location.hash = ME().role === 'STAFF' ? 'brief' : 'inbox'; render(); toast(`Signed in as ${ME().name} (${ROLE[ME().role]})`); },
+  logout: () => { ui.userId = null; ui.open = null; try { sessionStorage.removeItem(KEY + '-u'); } catch (e) {} render(); },
+  bu: el => { ui.bu = el.dataset.bu; render(); },
+  status: el => { ui.status = el.dataset.st || null; render(); },
+  clear: () => { Object.assign(ui, { status: null, source: '', cat: '', owner: '', q: '' }); render(); },
+  open: el => { ui.open = el.dataset.id; ui.dealFor = null; ui.via = null; ui.draft = ''; render(); },
+  close: () => { ui.open = null; render(); },
+  cust: el => { location.hash = 'cust-' + el.dataset.id; },
+  archive: el => { const e = findE(el.dataset.id); e.archived = true; log(`Archived query from ${C(e.customerId).name}`); ui.open = null; save(); render(); toast('Archived. Kept in records, removed from the list.'); },
+  saveCall: el => { const e = findE(el.dataset.id), out = val('o-out'), note = val('o-note'), next = val('o-next');
+    e.timeline.push({ type: 'call', outcome: out, body: note, at: Date.now(), by: ui.userId });
+    if (can('edit', e)) { if (e.status === 'NEW') setStatus(e, 'CONTACTED'); if (out === 'Spoke, not interested') setStatus(e, 'LOST'); }
+    openFU(e).filter(f => f.due <= endOfToday()).forEach(f => f.done = true);
+    if (document.getElementById('o-sched').checked && next && out !== 'Spoke, not interested') { state.followUps.push({ id: nid('f'), enquiryId: e.id, dealId: null, customerId: e.customerId, businessId: e.businessId, due: new Date(next + 'T11:00').getTime(), kind: 'CALLBACK', note: note || 'Call back', done: false }); if (can('edit', e) && e.status === 'CONTACTED') setStatus(e, 'FOLLOW_UP'); }
+    log(`Call logged with ${C(e.customerId).name}: ${out}`); save(); render(); toast('Call saved to the history.'); },
+  send: el => { const e = findE(el.dataset.id), c = C(e.customerId), via = val('via');
+    if (document.getElementById('tpl')) e.timeline.push({ type: 'msg', dir: 'out', channel: 'WHATSAPP', body: val('tpl').replace('{name}', c.name.split(' ')[0]), at: Date.now(), by: ui.userId });
+    else { const b = val('draft'); if (!b) { toast('Type something first.'); return; } if (via === 'NOTE') e.timeline.push({ type: 'note', body: b, at: Date.now(), by: ui.userId }); else e.timeline.push({ type: 'msg', dir: 'out', channel: via, body: b, at: Date.now(), by: ui.userId }); }
+    if (via !== 'NOTE' && e.status === 'NEW' && can('edit', e)) setStatus(e, 'CONTACTED'); ui.draft = ''; save(); render(); toast(via === 'NOTE' ? 'Note saved.' : `Sent by ${via === 'EMAIL' ? 'email' : 'WhatsApp'}.`); },
+  fuDone: el => { const f = state.followUps.find(x => x.id === el.dataset.id), m = finishFU(f); save(); render(); toast(m); },
+  briefDone: el => { const f = state.followUps.find(x => x.id === el.dataset.id); if (f.enquiryId) findE(f.enquiryId).timeline.push({ type: 'call', outcome: 'Spoke', body: f.note, at: Date.now(), by: ui.userId }); const m = finishFU(f); log(`Called ${C(f.customerId).name}: ${f.note}`); save(); render(); toast(m); },
+  briefLater: el => { const f = state.followUps.find(x => x.id === el.dataset.id); resched(f, 1); save(); render(); toast(`Moved to tomorrow: ${C(f.customerId).name}.`); },
+  briefNR: el => { const f = state.followUps.find(x => x.id === el.dataset.id); if (f.enquiryId) findE(f.enquiryId).timeline.push({ type: 'call', outcome: 'Not reachable', body: '', at: Date.now(), by: ui.userId }); resched(f, 1); save(); render(); toast('Not reachable. Will show again tomorrow.'); },
+  dealOpen: el => { ui.dealFor = el.dataset.id; render(); },
+  dealClose: () => { ui.dealFor = null; render(); },
+  dealSave: el => { const e = findE(el.dataset.id), kind = val('dl-kind'), item = val('dl-item'), date = new Date(val('dl-date') + 'T10:00').getTime();
+    if (!item) { toast('Describe the deal, e.g. the vehicle or policy.'); return; }
+    const emiDay = Math.min(28, parseInt(val('dl-emiday')) || 0) || null;
+    const d = { id: nid('d'), customerId: e.customerId, businessId: e.businessId, kind, item, date, expiry: kind === 'POLICY' ? date : null, emiDay, emi: val('dl-emi') || '' };
+    if (kind === 'LOAN' && !emiDay) { toast('Enter the EMI day for a loan.'); return; }
+    state.deals.push(d); const rs = dealReminders(d); state.followUps.push(...rs); if (e.status !== 'WON') setStatus(e, 'WON'); ui.dealFor = null; log(`Deal recorded for ${C(e.customerId).name}: ${item}`);
+    save(); render(); toast(`Saved. ${rs.length} reminder${rs.length === 1 ? '' : 's'} created${rs[0] ? ', first on ' + fmtDay(rs[0].due) : ''}.`); },
+  revSame: el => { const r = state.review.find(x => x.id === el.dataset.id), p = r.payload, c = C(r.matchedCustomerId);
+    const e = { id: nid('q'), customerId: c.id, businessId: p.businessId, status: 'NEW', source: p.source, category: guessCat(p.body), ownerId: ownerFor(p.businessId), summary: p.summary, sourceRef: p.ref || null, createdAt: Date.now(), archived: false, timeline: [{ type: 'msg', dir: 'in', channel: p.source === 'EMAIL' ? 'EMAIL' : 'WHATSAPP', body: p.body, at: r.createdAt }, { type: 'event', text: `Confirmed as the same customer as ${c.name}`, at: Date.now(), by: ui.userId }] };
+    state.enquiries.push(e); state.review = state.review.filter(x => x !== r); log(`Review: ${p.name} confirmed as ${c.name}`); save(); render(); toast(`Added to ${c.name}'s profile.`); },
+  revSep: el => { const r = state.review.find(x => x.id === el.dataset.id), p = r.payload, nc = { id: nid('c'), name: p.name, phone: p.phone, email: p.email }; state.customers.push(nc);
+    state.enquiries.push({ id: nid('q'), customerId: nc.id, businessId: p.businessId, status: 'NEW', source: p.source, category: guessCat(p.body), ownerId: ownerFor(p.businessId), summary: p.summary, sourceRef: p.ref || null, createdAt: Date.now(), archived: false, timeline: [{ type: 'msg', dir: 'in', channel: p.source === 'EMAIL' ? 'EMAIL' : 'WHATSAPP', body: p.body, at: r.createdAt }] });
+    state.review = state.review.filter(x => x !== r); log(`Review: ${p.name} kept as a separate customer`); save(); render(); toast(`${p.name} created as a separate customer.`); },
+  revDel: el => { if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Click again to delete'; return; } const r = state.review.find(x => x.id === el.dataset.id); state.review = state.review.filter(x => x !== r); log(`Review: lead from ${r.payload.name} deleted`); save(); render(); toast('Lead deleted.'); },
+  assignBu: el => { const e = findE(el.dataset.id); e.businessId = el.dataset.bu; e.ownerId = ownerFor(e.businessId); e.timeline.push({ type: 'event', text: `Sent to ${bName(e.businessId)}`, at: Date.now(), by: ui.userId }); log(`${C(e.customerId).name} sent to ${bName(e.businessId)}`); save(); render(); toast(`Sent to ${bName(e.businessId)}. ${U(e.ownerId).name} will see it.`); },
+  impPdf: el => { const p = SAMPLE_PDFS[el.dataset.k]; ui.imp = { step: 2, kind: 'PDF', name: p.name, tpl: el.dataset.k === 'tvs' ? 'TVS daily enquiry report' : 'Bajaj daily report', rows: classifyRows(p.rows.map(r => ({ name: r[0], raw: r[1], bu: p.bu, detail: `${r[2]} · ${r[4]}`, cat: r[3], item: r[2] }))) }; render(); },
+  impCsvSample: () => loadCSV(SAMPLE_CSV, 'Old sales register (sample).csv'),
+  impBack: () => { ui.imp = { step: 1 }; render(); },
+  impCommit: () => { const s = ui.imp, b = { id: nid('i'), name: s.name, kind: s.kind, at: Date.now(), by: ui.userId, created: 0, held: 0, skipped: 0, ids: [], cids: [], rids: [] };
+    s.rows.forEach(r => { if (r.kind === 'error') { b.skipped++; return; }
+      if (r.kind === 'match') { const rid = nid('r'); state.review.unshift({ id: rid, matchedCustomerId: r.cid, matchCriteria: 'MATCH_PHONE', createdAt: Date.now(), payload: { name: r.name, phone: r.phone, email: '', businessId: r.bu, source: s.kind === 'PDF' ? 'PDF' : 'EXCEL', summary: r.detail, body: `From ${s.name}: ${r.detail}` } }); b.rids.push(rid); b.held++; return; }
+      const c = { id: nid('c'), name: r.name, phone: r.phone, email: '' }; state.customers.push(c); b.cids.push(c.id);
+      const e = { id: nid('q'), customerId: c.id, businessId: r.bu, status: r.saleDate ? 'WON' : 'NEW', source: s.kind, category: r.cat || 'General', ownerId: ownerFor(r.bu), summary: r.detail, createdAt: Date.now(), archived: false, batch: b.id, timeline: [{ type: 'event', text: `Imported from ${s.name}`, at: Date.now() }] };
+      state.enquiries.push(e); b.ids.push(e.id); b.created++;
+      if (r.saleDate && !isNaN(r.saleDate)) { const d = { id: nid('d'), customerId: c.id, businessId: r.bu, kind: 'VEHICLE', item: r.item, date: r.saleDate, batch: b.id }; state.deals.push(d); state.followUps.push(...dealReminders(d)); } });
+    state.imports.push(b); log(`Imported ${s.name}: ${b.created} added, ${b.held} to review`); ui.imp = { step: 1 }; save(); render(); toast(`${b.created} added, ${b.held} sent to Review, ${b.skipped} skipped.`); },
+  impUndo: el => { const b = state.imports.find(x => x.id === el.dataset.id);
+    state.enquiries = state.enquiries.filter(e => e.batch !== b.id); const dids = state.deals.filter(d => d.batch === b.id).map(d => d.id); state.deals = state.deals.filter(d => d.batch !== b.id);
+    state.followUps = state.followUps.filter(f => !dids.includes(f.dealId)); state.customers = state.customers.filter(c => !(b.cids || []).includes(c.id)); state.review = state.review.filter(r => !(b.rids || []).includes(r.id));
+    b.undone = true; log(`Import undone: ${b.name}`); save(); render(); toast('Import undone.'); },
+  adminTab: el => { ui.adminTab = el.dataset.k; render(); },
+  reset: el => { if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Click again to reset'; return; } state = seed(); save(); ui.open = null; location.hash = 'inbox'; render(); toast('Demo data reset.'); },
+  simOpen: () => { ui.sim = { source: 'WHATSAPP', to: 'b1', name: '', phone: '', email: '', body: '' }; render(); },
+  simClose: () => { ui.sim = null; render(); },
+  simBg: (el, ev) => { if (ev.target === el) { ui.sim = null; render(); } },
+  simPreset: el => { ui.sim = { ...PRESETS[+el.dataset.i] }; render(); },
+  simNew: () => ACT.simOpen(),
+  simSend: () => { const s = ui.sim; s.name = val('s-name'); s.body = document.getElementById('s-body').value.trim(); const ct = val('s-ct'); if (s.source === 'EMAIL') s.email = ct; else { s.phone = ct; s.to = val('s-to'); }
+    const err = document.getElementById('s-err'); err.hidden = false; err.className = 'hint warn';
+    if (!s.body) { err.textContent = 'Type a message first.'; return; }
+    if (s.source === 'WHATSAPP' && !normPhone(s.phone)) { err.textContent = 'Enter a valid 10-digit mobile number.'; return; }
+    if (s.source === 'EMAIL' && !/@/.test(s.email)) { err.textContent = 'Enter the sender\'s email.'; return; }
+    s.ref = s.source === 'WHATSAPP' ? 'wamid.' + Math.random().toString(36).slice(2, 10) : '<' + Math.random().toString(36).slice(2, 10) + '@mail.gmail.com>';
+    s.last = { ...s }; s.result = ingest({ source: s.source, to: s.source === 'WHATSAPP' ? BUS.find(b => b.id === s.to).wa : 'enquiry@client-demo.in', businessId: s.source === 'WHATSAPP' ? s.to : null, name: s.name, phone: s.source === 'WHATSAPP' ? s.phone : (s.body.match(/[6-9]\d{9}/) || [''])[0], email: s.email, body: s.body, ref: s.ref }); render(); },
+  simAgain: () => { const l = ui.sim.last; ui.sim.result = ingest({ source: l.source, to: '', businessId: l.source === 'WHATSAPP' ? l.to : null, name: l.name, phone: l.phone, email: l.email, body: l.body, ref: l.ref }); render(); },
+  simGo: el => { ui.sim = null; openInInbox(el.dataset.id); },
+  logCallOpen: () => { ui.logCall = { phone: '', name: '', sum: '', type: 'CALL' }; render(); setTimeout(() => document.getElementById('lc-phone')?.focus(), 0); },
+  lcClose: () => { ui.logCall = null; render(); },
+  lcBg: (el, ev) => { if (ev.target === el) { ui.logCall = null; render(); } },
+  lcSave: () => { const phone = normPhone(val('lc-phone')), err = document.getElementById('lc-err'), sum = val('lc-sum'), name = val('lc-name');
+    if (!phone) { err.hidden = false; err.textContent = 'Enter a valid 10-digit mobile number.'; return; }
+    if (!sum) { err.hidden = false; err.textContent = 'Write what they asked, in a few words.'; return; }
+    let c = state.customers.find(x => x.phone === phone); if (!c) { c = { id: nid('c'), name: name || 'Unknown caller', phone, email: '' }; state.customers.push(c); }
+    const bu = val('lc-bu'), out = val('lc-out'), next = val('lc-next'), type = val('lc-type');
+    const e = { id: nid('q'), customerId: c.id, businessId: bu, status: out === 'Spoke, not interested' ? 'LOST' : 'CONTACTED', source: type, category: val('lc-cat'), ownerId: ME().role === 'STAFF' ? ui.userId : ownerFor(bu), summary: sum, createdAt: Date.now(), archived: false, timeline: [{ type: 'call', outcome: out, body: sum, at: Date.now(), by: ui.userId }] };
+    state.enquiries.push(e);
+    if (next) { state.followUps.push({ id: nid('f'), enquiryId: e.id, dealId: null, customerId: c.id, businessId: bu, due: new Date(next + 'T11:00').getTime(), kind: 'CALLBACK', note: sum, done: false }); e.status = 'FOLLOW_UP'; }
+    log(`${type === 'WALKIN' ? 'Walk-in' : 'Call'} logged: ${c.name}`); ui.logCall = null; save(); openInInbox(e.id); toast('Saved. It is now in All queries.'); },
+  exportOpen: () => { ui.exp = true; render(); },
+  expClose: () => { ui.exp = null; render(); },
+  expBg: (el, ev) => { if (ev.target === el) { ui.exp = null; render(); } },
+  expCopy: () => { const t = document.getElementById('exp-text'); try { navigator.clipboard.writeText(t.value).then(() => toast('Copied.'), () => { t.select(); toast('Select all and copy.'); }); } catch (e) { t.select(); } }
+};
+const CHG = {
+  source: el => { ui.source = el.value; document.getElementById('list').innerHTML = inboxList(); },
+  cat: el => { ui.cat = el.value; document.getElementById('list').innerHTML = inboxList(); },
+  owner: el => { ui.owner = el.value; document.getElementById('list').innerHTML = inboxList(); },
+  via: el => { ui.via = el.value; ui.draft = document.getElementById('draft')?.value || ui.draft; render(); },
+  dStatus: el => { const e = findE(el.dataset.id); setStatus(e, el.value); if (el.value === 'WON' && !state.deals.some(d => d.customerId === e.customerId && d.date > Date.now() - D)) ui.dealFor = e.id; save(); render(); if (el.value === 'WON') toast('Won. Record the deal to get service, insurance and EMI reminders.'); },
+  dCat: el => { const e = findE(el.dataset.id); e.category = el.value; save(); render(); },
+  dBu: el => { const e = findE(el.dataset.id); e.businessId = el.value || null; e.ownerId = ownerFor(e.businessId); e.timeline.push({ type: 'event', text: `Moved to ${bName(e.businessId)}`, at: Date.now(), by: ui.userId }); save(); render(); },
+  dOwner: el => { const e = findE(el.dataset.id); e.ownerId = el.value || null; e.timeline.push({ type: 'event', text: e.ownerId ? `Assigned to ${U(e.ownerId).name}` : 'Owner removed', at: Date.now(), by: ui.userId }); log(`${C(e.customerId).name} reassigned`); save(); render(); },
+  simSrc: el => { ui.sim.source = el.value; ui.sim.name = val('s-name'); ui.sim.body = document.getElementById('s-body').value; render(); },
+  impFile: el => { const f = el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => loadCSV(String(r.result), f.name); r.readAsText(f); },
+  noop: () => {}
+};
+document.addEventListener('click', ev => { const el = ev.target.closest('[data-act]'); if (!el) return; const fn = ACT[el.dataset.act]; if (fn) fn(el, ev); });
+document.addEventListener('change', ev => { const el = ev.target.closest('[data-chg]'); if (el && CHG[el.dataset.chg]) CHG[el.dataset.chg](el, ev); });
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') { const el = ev.target.closest('tr[data-act]'); if (el) ACT[el.dataset.act](el, ev); }
+  if (ev.key === 'Escape') { if (ui.sim || ui.logCall || ui.exp) { ui.sim = ui.logCall = ui.exp = null; render(); } else if (ui.open) { ui.open = null; render(); } }
+});
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'q') { ui.q = ev.target.value; document.getElementById('list').innerHTML = inboxList(); }
+  if (ev.target.id === 'cq') { ui.cq = ev.target.value; const p = ev.target.selectionStart; render(); const n = document.getElementById('cq'); n.focus(); n.setSelectionRange(p, p); }
+  if (ev.target.id === 'draft') ui.draft = ev.target.value;
+  if (ev.target.id === 'lc-phone') { const v = ev.target.value; if (normPhone(v) || ui.logCall.known) { ui.logCall.phone = v; ui.logCall.sum = val('lc-sum'); ui.logCall.type = val('lc-type'); ui.logCall.known = !!normPhone(v); render(); const n = document.getElementById('lc-phone'); n.focus(); n.setSelectionRange(v.length, v.length); } else ui.logCall.phone = v; }
+});
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+if (!state || !state.enquiries) state = seed();
+try { const u = sessionStorage.getItem(KEY + '-u'); if (U(u)) ui.userId = u; } catch (e) {}
+render();
+</script>
+</body>
+</html>

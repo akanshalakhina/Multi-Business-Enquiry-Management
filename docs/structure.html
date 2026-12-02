@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enquiry Dashboard Structure</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: A4 print document, one topic per page, single light theme by design */
+:root { --fg: #17201d; --muted: #56635e; --line: #d9e1de; --accent: #0d6b5a; --soft: #e3f1ed; --warm: #fbf3df; --bg: #ffffff; color-scheme: light; }
+@page { size: A4; margin: 14mm 14mm 16mm; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; margin: 0; padding-block: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.doc { max-width: 760px; margin: 0 auto; }
+section { page-break-before: always; break-before: page; display: flex; flex-direction: column; gap: 10px; }
+section.first { page-break-before: auto; break-before: auto; }
+h1 { font-size: 22pt; margin: 0; line-height: 1.15; }
+h2 { font-size: 14pt; margin: 0; color: var(--accent); }
+h3 { font-size: 11pt; margin: 6px 0 0; }
+p { margin: 0; }
+ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.meta { color: var(--muted); font-size: 9.5pt; display: flex; gap: 16px; flex-wrap: wrap; }
+.eyebrow { font-size: 8.5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.box { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.soft { background: var(--soft); border: 0; }
+.warm { background: var(--warm); border: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+th, td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; vertical-align: top; }
+th { background: #f2f5f4; font-weight: 600; }
+td.c, th.c { text-align: center; }
+.yes { color: var(--accent); font-weight: 700; }
+.no { color: #a8322f; font-weight: 700; }
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; }
+.flow .s { flex: 1 1 0; min-width: 90px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 9pt; background: #fff; }
+.flow .s b { display: block; font-size: 9.5pt; }
+.flow .a { align-self: center; color: var(--muted); font-weight: 700; }
+.flow .s.hl { background: var(--soft); border-color: var(--soft); }
+.flow .s.wr { background: var(--warm); border-color: var(--warm); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.diagram { width: 100%; overflow-x: auto; }
+svg text { font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; }
+.foot { color: var(--muted); font-size: 8.5pt; }
+@media screen { body { padding-block: 24px; } section { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 24px; } section.first { border-top: 0; margin-top: 0; padding-top: 0; } }
+@media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="doc">
+
+<section class="first">
+  <span class="eyebrow">Software structure · Proposal v1</span>
+  <h1>Enquiry Dashboard: Architecture &amp; Flow</h1>
+  <div class="meta"><span>Prepared by Akansha</span><span>For Ansh Rudra</span><span>3 Dec 2026</span><span>Status: structure proposal</span></div>
+
+  <div class="box soft">
+    <b>The problem.</b> One business owner runs several businesses. Queries reach them from many places: the business WhatsApp, calls on the main and business numbers, email (rarely), and PDF reports from their partner and supplier apps (for example, daily PDFs from the TVS and Bajaj apps). Today these queries are scattered across phones, inboxes and paper registers, so nobody sees all of them together.
+  </div>
+  <p><b>What we build:</b> <b>one place for every query the client receives.</b> Whatever the channel, each query lands in a single dashboard, sorted by business, with its status and full history. On top of that, follow-ups (for example a service or insurance call 6 months after a sale, or EMI reminders) and a <b>morning brief</b> each day showing whom to call. No continuous AI is used, so there are no recurring AI charges.</p>
+
+  <h2>Architecture</h2>
+  <div class="diagram">
+  <svg viewBox="0 0 680 470" width="100%" role="img" aria-label="Architecture: five sources feed an intake layer, a rules engine, the database and scheduler, which feed the dashboard and morning brief">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#56635e" stroke-width="1.6"/></marker></defs>
+    <g font-size="12">
+      <g fill="#e3f1ed" stroke="#0d6b5a" stroke-width="0.8">
+        <rect x="0" y="0" width="124" height="50" rx="6"/><rect x="134" y="0" width="124" height="50" rx="6"/><rect x="268" y="0" width="124" height="50" rx="6"/><rect x="402" y="0" width="124" height="50" rx="6"/><rect x="536" y="0" width="124" height="50" rx="6"/>
+      </g>
+      <g text-anchor="middle" fill="#17201d">
+        <text x="62" y="21" font-weight="600">WhatsApp Business</text><text x="62" y="38" fill="#56635e" font-size="10.5">Meta Business API</text>
+        <text x="196" y="21" font-weight="600">Email</text><text x="196" y="38" fill="#56635e" font-size="10.5">Forward → n8n trigger</text>
+        <text x="330" y="21" font-weight="600">Calls &amp; walk-ins</text><text x="330" y="38" fill="#56635e" font-size="10.5">Logged by staff</text>
+        <text x="464" y="21" font-weight="600">Partner app PDFs</text><text x="464" y="38" fill="#56635e" font-size="10.5">e.g. TVS, Bajaj apps</text>
+        <text x="598" y="21" font-weight="600">Excel / CSV</text><text x="598" y="38" fill="#56635e" font-size="10.5">Existing records</text>
+      </g>
+      <g stroke="#56635e" stroke-width="1.2" marker-end="url(#ar)"><line x1="62" y1="52" x2="150" y2="96"/><line x1="196" y1="52" x2="240" y2="96"/><line x1="330" y1="52" x2="330" y2="96"/><line x1="464" y1="52" x2="420" y2="96"/><line x1="598" y1="52" x2="510" y2="96"/></g>
+      <rect x="60" y="100" width="540" height="56" rx="6" fill="#fff" stroke="#17201d" stroke-width="0.8"/>
+      <text x="330" y="122" text-anchor="middle" font-weight="600">1. Intake layer: n8n workflows + Ingest API</text>
+      <text x="330" y="141" text-anchor="middle" fill="#56635e" font-size="10.5">Checks the source, stores the original message, never saves the same message twice</text>
+      <line x1="330" y1="158" x2="330" y2="186" stroke="#56635e" stroke-width="1.2" marker-end="url(#ar)"/>
+      <rect x="60" y="190" width="540" height="56" rx="6" fill="#fff" stroke="#17201d" stroke-width="0.8"/>
+      <text x="330" y="212" text-anchor="middle" font-weight="600">2. Rules engine</text>
+      <text x="330" y="231" text-anchor="middle" fill="#56635e" font-size="10.5">Find customer by phone/email · pick business by number or subject · set category · flag duplicates</text>
+      <line x1="230" y1="248" x2="190" y2="276" stroke="#56635e" stroke-width="1.2" marker-end="url(#ar)"/><line x1="430" y1="248" x2="470" y2="276" stroke="#56635e" stroke-width="1.2" marker-end="url(#ar)"/>
+      <rect x="60" y="280" width="260" height="56" rx="6" fill="#fff" stroke="#17201d" stroke-width="0.8"/>
+      <text x="190" y="302" text-anchor="middle" font-weight="600">3. Database</text>
+      <text x="190" y="321" text-anchor="middle" fill="#56635e" font-size="10.5">Customers, enquiries, deals, notes</text>
+      <rect x="340" y="280" width="260" height="56" rx="6" fill="#fbf3df" stroke="#8a5600" stroke-width="0.8"/>
+      <text x="470" y="302" text-anchor="middle" font-weight="600">4. Reminder scheduler</text>
+      <text x="470" y="321" text-anchor="middle" fill="#56635e" font-size="10.5">Service (6 months), insurance, EMI dates</text>
+      <line x1="190" y1="338" x2="190" y2="366" stroke="#56635e" stroke-width="1.2" marker-end="url(#ar)"/><line x1="470" y1="338" x2="470" y2="366" stroke="#56635e" stroke-width="1.2" marker-end="url(#ar)"/>
+      <line x1="322" y1="308" x2="338" y2="308" stroke="#56635e" stroke-width="1.2"/>
+      <rect x="60" y="370" width="260" height="56" rx="6" fill="#e3f1ed" stroke="#0d6b5a" stroke-width="0.8"/>
+      <text x="190" y="392" text-anchor="middle" font-weight="600">5. One inbox for all queries</text>
+      <text x="190" y="411" text-anchor="middle" fill="#56635e" font-size="10.5">Every channel, every business · web + mobile</text>
+      <rect x="340" y="370" width="260" height="56" rx="6" fill="#e3f1ed" stroke="#0d6b5a" stroke-width="0.8"/>
+      <text x="470" y="392" text-anchor="middle" font-weight="600">6. Morning brief, 8 AM</text>
+      <text x="470" y="411" text-anchor="middle" fill="#56635e" font-size="10.5">Who to call today, on dashboard + WhatsApp</text>
+      <text x="330" y="456" text-anchor="middle" fill="#56635e" font-size="10.5">Parts 1, 3 and 5 already exist in the current prototype and will be extended.</text>
+    </g>
+  </svg>
+  </div>
+
+  <h2>Statuses and categories</h2>
+  <p>Business tabs and status filters remain as in the prototype, renamed to suit the client. <b>Status:</b> New · Contacted · Follow-up · Won · Lost. <b>Category</b> (reason for the query), set per business by the owner in Master Admin; for a showroom, for example: New vehicle · Service · Insurance · EMI / Finance · Spare parts · Complaint.</p>
+</section>
+
+<section>
+  <h2>How each source gets in</h2>
+  <table>
+    <tr><th style="width:18%">Source</th><th>How it works</th><th style="width:24%">Cost / effort</th></tr>
+    <tr><td><b>WhatsApp Business</b></td><td>The client already uses WhatsApp automation, so a Meta Business account exists (or can be created). It is connected using their Meta API key. Every incoming message is received by the system directly or through n8n. The receiving number tells us which business it belongs to. Reminders sent to customers use Meta-approved templates.</td><td>Meta's per-message charges only. No AI.</td></tr>
+    <tr><td><b>Email</b> (rare)</td><td>One business inbox, e.g. <i>enquiry@client.com</i>. Staff forward relevant emails to it. An n8n trigger picks up each email and sends it to the dashboard. The business is chosen by inbox or subject line (e.g. "TVS", "Service"). The message ID stops double entries.</td><td>Free tier of n8n is enough. No AI.</td></tr>
+    <tr><td><b>Calls &amp; walk-ins</b> (most common today)</td><td>Staff use "Log a call" on phone or desktop: enter the number, and any existing customer and history appear at once; then choose a category and outcome and set the next call date. This replaces the paper register.</td><td>None. Later option: IVR or missed-call capture.</td></tr>
+    <tr><td><b>Partner app PDFs</b> (TVS, Bajaj…)</td><td>Upload the end-of-day PDF. The system reads it using a fixed template for each partner app (where the name, mobile, model and date appear). A preview shows new / existing / error rows before import.</td><td>One template per app. Sample PDFs needed.</td></tr>
+    <tr><td><b>Excel / CSV</b></td><td>One-time import of old customer lists and sales registers (sale date, vehicle, insurance date, EMI). This fills the reminder calendar from day one.</td><td>None.</td></tr>
+  </table>
+
+  <h2>Flow 1: a new enquiry</h2>
+  <div class="flow">
+    <div class="s"><b>Arrives</b>WhatsApp, email, call, PDF or file</div><span class="a">→</span>
+    <div class="s"><b>Saved</b>Original stored, repeats ignored</div><span class="a">→</span>
+    <div class="s"><b>Matched</b>Same phone/email? Linked to that customer</div><span class="a">→</span>
+    <div class="s wr"><b>Unsure?</b>Goes to Review: owner decides same or new customer</div><span class="a">→</span>
+    <div class="s"><b>Assigned</b>To the business's staff member</div><span class="a">→</span>
+    <div class="s hl"><b>Worked</b>New → Contacted → Follow-up → Won / Lost</div>
+  </div>
+  <p class="foot">Rule kept from the prototype: duplicates are never merged automatically. One addition: a repeat message from the same number to the same business joins the open enquiry's thread instead of creating a new entry.</p>
+
+  <h2>Flow 2: follow-ups (replacing the paper register)</h2>
+  <div class="flow">
+    <div class="s hl"><b>Deal recorded</b>What the customer took (e.g. vehicle, policy, loan) and key dates</div><span class="a">→</span>
+    <div class="s"><b>Reminders created</b>Service at 6 months, insurance 15 days before expiry, EMI each month</div><span class="a">→</span>
+    <div class="s wr"><b>Morning brief</b>Today's calls, grouped: new leads, follow-ups, service, insurance, EMI</div><span class="a">→</span>
+    <div class="s"><b>Staff call</b>Log outcome: done, call back on date, not reachable</div><span class="a">→</span>
+    <div class="s"><b>Next reminder</b>Created automatically</div>
+  </div>
+
+</section>
+
+<section>
+  <h2>Login, roles and permissions</h2>
+  <p>Two roles, as discussed: the <b>business owner</b> (Master Admin) has complete permission; <b>staff</b> get restricted access. Login with Google (OAuth); only email addresses the owner has added can sign in. Every action is recorded in an activity log.</p>
+  <table>
+    <tr><th>What a person can do</th><th class="c">Owner<br>(Master Admin)</th><th class="c">Staff<br>(restricted)</th></tr>
+    <tr><td>See businesses</td><td class="c yes">All</td><td class="c">Own business only</td></tr>
+    <tr><td>See enquiries</td><td class="c yes">All</td><td class="c">Assigned to them + unassigned in own business</td></tr>
+    <tr><td>Add enquiry, log call, add notes, set follow-up</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Change status, record a deal</td><td class="c yes">Yes</td><td class="c">Own enquiries</td></tr>
+    <tr><td>Reassign enquiries to other staff</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Review duplicates</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Import PDF / Excel</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Export data (CSV)</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Archive enquiries</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Reports</td><td class="c yes">All businesses</td><td class="c">Own numbers only</td></tr>
+    <tr><td>Users, permissions, categories</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Connect WhatsApp / email, message templates</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Backups and activity log</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+  </table>
+
+  <h2>Screens</h2>
+  <div class="two">
+    <ul>
+      <li><b>All queries (home):</b> every query from every channel in one list, with the prototype's business tabs and status cards, plus source, category, assigned staff and next call</li>
+      <li><b>Morning brief:</b> today's calls, one tap to call and log the outcome</li>
+      <li><b>Enquiry page:</b> full thread (WhatsApp, email, calls, notes) and the next steps</li>
+      <li><b>Customers:</b> one profile per person with their deals and reminders</li>
+    </ul>
+    <ul>
+      <li><b>Review:</b> possible duplicates and unassigned enquiries</li>
+      <li><b>Import:</b> partner app PDFs and Excel, with a preview</li>
+      <li><b>Reports:</b> leads by source, conversions, calls done, missed follow-ups</li>
+      <li><b>Master Admin:</b> businesses, users, permissions, categories, connections, backups</li>
+    </ul>
+  </div>
+
+</section>
+
+<section>
+  <h2>Technology</h2>
+  <table>
+    <tr><td style="width:24%"><b>Frontend</b></td><td>Web app usable on desktop and mobile (Next.js), hosted on Vercel like the prototype</td></tr>
+    <tr><td><b>Backend</b></td><td>The prototype's API extended (Node.js), with Google OAuth and role checks on every request</td></tr>
+    <tr><td><b>Database</b></td><td>PostgreSQL (Supabase or Neon), with automatic daily backups. Replaces the prototype's file database and manual backup button.</td></tr>
+    <tr><td><b>Integrations</b></td><td>n8n for email and PDF triggers; WhatsApp Cloud API webhook; a daily 8 AM job for the morning brief and reminders</td></tr>
+  </table>
+  <h2>Roadmap</h2>
+  <table>
+    <tr><th style="width:18%">Phase</th><th>Scope</th></tr>
+    <tr><td><b>0 · This week</b></td><td>This structure, the clickable frontend demo, client sign-off</td></tr>
+    <tr><td><b>1 · Core</b></td><td>Google login and roles, enquiries, customers, call logging, statuses and categories, Excel import</td></tr>
+    <tr><td><b>2 · Follow-ups</b></td><td>Sales records, service, insurance and EMI reminders, morning brief</td></tr>
+    <tr><td><b>3 · Channels</b></td><td>WhatsApp API, email through n8n, partner app PDF import</td></tr>
+    <tr><td><b>4 · Extras</b></td><td>Reports, WhatsApp brief to the owner, reminder templates to customers, missed-call capture</td></tr>
+  </table>
+
+  <h2>Proposed improvements over the prototype</h2>
+  <ul>
+    <li><b>WhatsApp, email, calls and partner PDFs all live</b> in the one list (currently "Coming soon" in the prototype).</li>
+    <li><b>Morning brief</b> each day, also sent to the owner on WhatsApp at 8 AM.</li>
+    <li><b>Quick call logging</b> on mobile, since most enquiries arrive by phone.</li>
+    <li><b>Automatic reminders from a sale</b>: no one has to remember the 6-month service or insurance call.</li>
+    <li><b>Thread opens beside the list</b>, not at the bottom of the page.</li>
+    <li><b>Duplicates get their own Review screen</b>; repeat messages from the same number join the open thread.</li>
+    <li><b>Archive instead of permanent delete</b>, plus an activity log of who changed what.</li>
+    <li><b>Fixes to the current prototype</b>: enquiry count label, internal DEFAULT tab removed, real business names.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What we need from the client (next week's visit)</h2>
+  <div class="two">
+    <div class="box">
+      <h3 style="margin-top:0">Business</h3>
+      <ul><li>Real business names (replace dummy Apex names)</li><li>Staff list: name, Google email, which business</li><li>Their enquiry categories</li><li>Follow-up rules: service interval, insurance reminder timing, EMI dates</li><li>A copy of the current paper register format</li></ul>
+    </div>
+    <div class="box">
+      <h3 style="margin-top:0">WhatsApp</h3>
+      <ul><li>Meta Business account access and API key</li><li>Which tool runs their current WhatsApp automation</li><li>WhatsApp numbers per business</li><li>OK to create reminder templates</li></ul>
+    </div>
+    <div class="box">
+      <h3 style="margin-top:0">Email and calls</h3>
+      <ul><li>Which inbox gets enquiries; OK to set forwarding</li><li>Main and business phone numbers; would they like missed-call capture later?</li></ul>
+    </div>
+    <div class="box">
+      <h3 style="margin-top:0">Partner apps and existing data</h3>
+      <ul><li>Sample end-of-day PDF from each partner app (TVS, Bajaj, others)</li><li>Existing sales and customer lists (Excel)</li><li>Budget limit for monthly running costs</li></ul>
+    </div>
+  </div>
+
+</section>
+
+</div>
+</body>
+</html>
